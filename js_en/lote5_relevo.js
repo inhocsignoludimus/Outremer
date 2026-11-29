@@ -69,6 +69,7 @@ function despeckle(h,ex){ const N8=[-W-1,-W,-W+1,-1,1,W-1,W,W+1];
       let ok=true; for(const o of N8){ if(Math.abs(h[i+o]-t)>1){ ok=false; break; } } if(ok){ h[i]=t; n++; } }
     if(!n) break; } }
 let SPECIAL=[];   // zonas forçadas (Colosso / Cachoeira)
+R5.special=z=>SPECIAL.push(z);   // fase 5: cratera / desfiladeiro
 function computeElev(){ const t0=performance.now(), N=W*H, ROCK=T_('ROCK'), SNOW=T_('SNOW');
   const ex=new Uint8Array(N), rk=new Uint8Array(N);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*W+x; if(excluded(i,x,y)) ex[i]=1; if(map[i]===ROCK) rk[i]=1; }
@@ -100,6 +101,7 @@ function computeElev(){ const t0=performance.now(), N=W*H, ROCK=T_('ROCK'), SNOW
     if(y+1<H&&px[i+W]<p) f=1; if(x+1<W&&px[i+1]<p) f=1;
     for(const [dx,dy,thr] of BACK){ const xx=x-dx, yy=y-dy; if(xx<0||yy<0) continue; if(p-px[yy*W+xx]>thr){ f|=3; break; } }
     pc[i]=f; if(f) np++; }
+  for(const z of SPECIAL) if(z.pc) np+=z.pc(pc,px)||0;
   PX=px; PC=pc; LV=h; R5.on=true;
   let e1=0,e2=0,e3=0; for(let i=0;i<N;i++){ if(h[i]===1) e1++; else if(h[i]===2) e2++; else if(h[i]===3) e3++; }
   R5.stats={ms:Math.round(performance.now()-t0),h1:e1,h2:e2,h3:e3,pieces:np};
@@ -225,7 +227,7 @@ function diamondMask(){ const c=document.createElement('canvas'); c.width=TW; c.
   g.putImageData(im,0,0); return c; }
 const FACE=new Map();
 const MATC={ rock:[120,106,88], snow:[128,132,142], sand:[176,146,100], earth:[118,92,64], quay:[124,114,98], wood:[96,66,40], chasm:[96,86,78] };
-function matOf(x,y,lowT){ const i=y*W+x, t=map[i], r=regions&&regionId[i]!==255?regions[regionId[i]]:null;
+function matOf(x,y,lowT){ if(R5.matHook){ const m=R5.matHook(x,y,lowT); if(m) return m; } const i=y*W+x, t=map[i], r=regions&&regionId[i]!==255?regions[regionId[i]]:null;
   if(t===T_('BRIDGE')||t===T_('PIER')) return ['wood','none'];
   if(t===T_('SAND')||t===T_('DUNE')) return ['sand','none'];
   if(t===T_('SNOW')||t===T_('ICE')) return ['snow','snow'];
@@ -237,6 +239,7 @@ function matOf(x,y,lowT){ const i=y*W+x, t=map[i], r=regions&&regionId[i]!==255?
   if(t===T_('DIRT')||t===T_('RUBBLE')) return ['rock','dirt'];
   return ['rock','none']; }
 function faceImg(side,dp,mat,lip,vr,wet){ const key=side+dp+mat+lip+vr+(wet?'w':''); let c=FACE.get(key); if(c) return c;
+  if(R5.faceX){ const fx=R5.faceX[String(mat).split(':')[0]]; if(fx){ c=fx(side,dp,mat,lip,vr,wet,TW,TH); if(c){ FACE.set(key,c); if(FACE.size>1800) FACE.delete(FACE.keys().next().value); return c; } } }
   const w=TW/2, h=TH/2+dp+1; c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'), im=g.createImageData(w,h), d=im.data;
   const base=MATC[mat==='stairs'||mat==='rough'?'quay':mat]||MATC.rock, sh=side==='sw'?1.0:mat==='snow'?.84:.7, seed=vr*13+(side==='sw'?0:7);
   for(let py=0;py<h;py++) for(let px=0;px<w;px++){
@@ -287,10 +290,11 @@ function abyssTile(v,wb){ const key=v*4+wb; let c=ABY.get(key); if(c) return c; 
   g.putImageData(im,0,0); ABY.set(key,c); return c; }
 R5.drawPiece=function(g,it,toL){ const x=it.x, y=it.y, i=y*W+x, p=PX[i], f=PC[i]; if(!f) return null;
   const [tx,ty0]=toL(x,y), tx0=Math.round(tx), ty=Math.round(ty0)-p;
+  if(R5.preFx) try{ R5.preFx(g,tx0,Math.round(ty0),x,y,p); }catch(e){}
   const ps=y+1<H?PX[i+W]:p, pe=x+1<W?PX[i+1]:p; let maxd=0;
   if(ps<p){ const dp=p-ps, [mt,lp]=matOf(x,y,map[i+W]); g.drawImage(faceImg('sw',dp,mt==='rock'&&lp==='dirt'&&dp===EP&&LV[i]?'rough':mt,lp,(hsh(x,y,3)*4)|0,WETT.has(map[i+W])||map[i+W]===T_('SAND')&&ps<0),tx0-TW/2,ty+TH/2); maxd=dp; }
   if(pe<p){ const dp=p-pe, [mt,lp]=matOf(x,y,map[i+1]); g.drawImage(faceImg('se',dp,mt==='rock'&&lp==='dirt'&&dp===EP&&LV[i]?'rough':mt,lp,(hsh(x,y,5)*4)|0,WETT.has(map[i+1])),tx0,ty+TH/2); maxd=Math.max(maxd,dp); }
-  if(p<0&&map[i]===T_('CHASM')){ const wb=(x>0&&PX[i-1]>p?1:0)|(y>0&&PX[i-W]>p?2:0); g.drawImage(abyssTile((hsh(x,y,77)*8)|0,wb),tx0-TW/2,ty); }
+  if(p<0&&map[i]===T_('CHASM')){ const wb=(x>0&&PX[i-1]>p?1:0)|(y>0&&PX[i-W]>p?2:0); g.drawImage(abyssTile((hsh(x,y,77)*8)|0,wb),tx0-TW/2,ty); if(R5.deepFx&&p<CHASM_PX) try{ R5.deepFx(g,tx0-TW/2,ty,x,y,p); }catch(e){} }
   else if(p!==0||(f&2)){ const F=window.isoFloorTile&&isoFloorTile(x,y);
     if(F){ if(!MASK){ MASK=diamondMask(); TMP=document.createElement('canvas'); TMP.width=TW; TMP.height=TH; TG=TMP.getContext('2d'); }
       TG.imageSmoothingEnabled=false; TG.globalCompositeOperation='source-over'; TG.clearRect(0,0,TW,TH); TG.drawImage(F.cv,F.x,F.y,TW/F.FR,TH/F.FR,0,0,TW,TH);
@@ -317,6 +321,7 @@ let zoom=1, zT=0;
 function nearMon(){ if(!player) return 1e9; const px=player.x/T, py=player.y/T; let d=1e9;
   if(COL.o) d=Math.min(d,Math.hypot(px-(COL.o.x+4),py-(COL.o.y+3)));
   if(CAC.o) d=Math.min(d,Math.hypot(px-(CAC.o.x+CAC.o.w+3),py-(CAC.o.y+CAC.o.h/2)));
+  for(const f of (R5.monX||[])) try{ d=Math.min(d,f(px,py)); }catch(e){}
   return d; }
 R5.zoomK=function(){ const now=performance.now(), dt=Math.min(.1,zT?(now-zT)/1000:.016); zT=now; if(!ON2()) { zoom=1; return 1; }
   const d=nearMon(), k=Math.max(0,Math.min(1,(34-d)/(34-13))), tgt=1-.24*(k*k*(3-2*k));

@@ -297,11 +297,13 @@ function isoRenderFrame(now){
   if(dk>0.01){ const lights=[];
     for(const [cu,cv] of vch) for(const it of chunkItems(cu,cv).stat.concat(chunkItems(cu,cv).dyn)) if(it.o&&it.o.light){ const [X,Y]=W2S(it.o.x*T+8,it.o.y*T+8); lights.push([X,Y-20-(it.ev||0)*EP,150*flick(now,it.o.seed||1),.32]); }
     const [lx,ly0]=W2S(player.x,player.y), ly=ly0-pev; lights.push([lx,ly-24,70,0]); if(player.lanternOn&&hasItem('lantern')) lights.push([lx,ly-24,190*flick(now,3),.22]);
+    if(window.ISO_LIGHTS) for(const f of ISO_LIGHTS) try{ f(lights,W2S,now,bw,bh); }catch(e){}
     lctx.globalCompositeOperation='source-over'; lctx.clearRect(0,0,bw,bh); lctx.fillStyle=`rgba(4,6,16,${dk})`; lctx.fillRect(0,0,bw,bh); lctx.globalCompositeOperation='destination-out';
     for(const [x,y,r] of lights){ if(x<-r||x>bw+r||y<-r||y>bh+r) continue; const gr=lctx.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(.55,'rgba(0,0,0,.7)'); gr.addColorStop(1,'rgba(0,0,0,0)'); lctx.fillStyle=gr; lctx.fillRect(x-r,y-r,2*r,2*r); }
     g.drawImage(lcv,0,0); if(!MOBILE){ g.globalCompositeOperation='lighter';
     for(const [x,y,r,wm] of lights){ if(!wm) continue; const gr=g.createRadialGradient(x,y,0,x,y,r*.8); gr.addColorStop(0,`rgba(255,150,60,${wm*dk})`); gr.addColorStop(1,'rgba(255,120,40,0)'); g.fillStyle=gr; g.fillRect(x-r,y-r,2*r,2*r); }
     g.globalCompositeOperation='source-over'; } }
+  if(window.ISO_POST) for(const f of ISO_POST) try{ f(g,W2S,now,bw,bh,dk); }catch(e){}
   // vinheta
   if(!vig||vig.width!==bw||vig.height!==bh){ vig=document.createElement('canvas'); vig.width=bw; vig.height=bh; const v=vig.getContext('2d'), vg=v.createRadialGradient(bw/2,bh/2,Math.min(bw,bh)*.45,bw/2,bh/2,Math.max(bw,bh)*.75); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.35)'); v.fillStyle=vg; v.fillRect(0,0,bw,bh); }
   g.drawImage(vig,0,0);

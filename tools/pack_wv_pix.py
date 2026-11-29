@@ -28,6 +28,7 @@ PIX_GLOBS = [
     "lote3/paredes/*.png",
     "lote3/janelas/*.png",
     "lote4/icons_*.png",
+    "lote7/*.png",
 ]
 
 def write_meta(src: Path, global_name: str) -> None:
