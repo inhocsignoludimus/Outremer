@@ -157,10 +157,14 @@ function actionsFor(i){ const s=inv[i]; if(!s) return; const it=ITEMS[s.id], A=[
 cv.addEventListener('pointerdown',e=>{ if(g0.classList.contains('hw-min')) return; const [x,y]=toArt(e); const i=itemAt(x,y); if(i<0) return;
   e.preventDefault(); e.stopPropagation(); dragI=i; const p0=slotPos(i).slice(), sx=x, sy=y; let moved=false;
   const mv=ev=>{ const [nx,ny]=toArt(ev); if(Math.abs(nx-sx)+Math.abs(ny-sy)>2) moved=true;
-    pos[i]=[Math.min(Math.max(IN.x-2,p0[0]+nx-sx),IN.x+IN.w-ICS+2), Math.min(Math.max(IN.y-4,p0[1]+ny-sy),IN.y+IN.h-ICS+2)]; drawBag(); };
-  const up=()=>{ removeEventListener('pointermove',mv); removeEventListener('pointerup',up); dragI=-1; tip.style.display='none';
-    if(moved) LS('bagpos',pos); else actionsFor(i); drawBag(); };
-  addEventListener('pointermove',mv); addEventListener('pointerup',up); });
+    pos[i]=[Math.min(Math.max(IN.x-2,p0[0]+nx-sx),IN.x+IN.w-ICS+2), Math.min(Math.max(IN.y-4,p0[1]+ny-sy),IN.y+IN.h-ICS+2)]; last=performance.now();
+    if(!raf) raf=requestAnimationFrame(()=>{ raf=0; drawBag(); }); };
+  let raf=0, last=performance.now(), done=false;
+  const up=ev=>{ if(done) return; done=true; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); clearInterval(wd); dragI=-1; tip.style.display='none';
+    const cancel=ev&&ev.type==='pointercancel';
+    setTimeout(()=>{ if(moved) LS('bagpos',pos); else if(!cancel) actionsFor(i); drawBag(); },0); };
+  const wd=setInterval(()=>{ if(performance.now()-last>3000) up(); },500);
+  addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up); });
 cv.addEventListener('pointermove',e=>{ if(dragI>=0||e.pointerType==='touch') return; const [x,y]=toArt(e), i=itemAt(x,y);
   if(i<0||!inv[i]){ tip.style.display='none'; return; } tip.textContent=ITEMS[inv[i].id].name+(inv[i].qty>1?' ×'+inv[i].qty:''); tip.style.display='block';
   const hr=document.getElementById('hud').getBoundingClientRect(); tip.style.left=(e.clientX-hr.left+12)+'px'; tip.style.top=(e.clientY-hr.top-18)+'px'; });

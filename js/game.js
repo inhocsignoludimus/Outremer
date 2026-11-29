@@ -1346,8 +1346,9 @@ function renderHotbar(){
     if(s && s.id==='lantern' && player && player.lanternOn) d.classList.add('lit');
     if(s && player && s.id===player.weapon) d.classList.add('eq');
     d.innerHTML = `<span class="k">${(i+1)%10}</span>` + (s ? `<img src="${ICONS[s.id]}" alt=""><span class="q">${s.qty>1?s.qty:''}</span>` : '');
-    d.addEventListener('pointerdown', e=>{ e.stopPropagation(); if(e.button===2) dropSlot(i); else useSlot(i); });
-    d.addEventListener('contextmenu', e=>e.preventDefault());
+    d.addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); });
+    d.addEventListener('click', e=>{ e.stopPropagation(); setTimeout(()=>useSlot(i),0); });
+    d.addEventListener('contextmenu', e=>{ e.preventDefault(); setTimeout(()=>dropSlot(i),0); });
     hb.appendChild(d);
   });
 }
@@ -2044,7 +2045,9 @@ function openActions(title, acts){
   for(const [label,fn] of acts){
     if(!fn){ const d=document.createElement('div'); d.className='info'; d.textContent=label; L.appendChild(d); continue; }
     const b=document.createElement('button'); b.textContent=label;
-    b.addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); closeActions(); fn(); renderHotbar(); });
+    // a ação roda ao soltar o dedo (no toque, o menu sumia debaixo do dedo no meio do gesto)
+    b.addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); });
+    b.addEventListener('click',e=>{ e.stopPropagation(); closeActions(); setTimeout(()=>{ fn(); renderHotbar(); },0); });
     L.appendChild(b);
   }
   document.getElementById('act-panel').style.display='flex';

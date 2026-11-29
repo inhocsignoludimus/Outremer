@@ -60,12 +60,22 @@ function gearSlotDiv(sl){
   if(sel && ITEMS[sel.id] && ITEMS[sel.id].wear===sl) d.classList.add('fit');
   if(s){ d.style.borderColor=rarCol(s); d.innerHTML=`<img src="${ICONS[s.id]}" alt="">`; d.title=instName(s); }
   else d.innerHTML=`<span class="k">${SLOT_NAME[sl]}</span>`;
-  d.onpointerdown=e=>{ e.stopPropagation();
-    if(sel && invSel.k==='inv' && ITEMS[sel.id].wear===sl){ wearSlot(invSel.i); invSel=null; renderInvPanel(); return; }
-    if(s){ invSel=null; pdShow={gear:sl}; renderInvPanel(); } };
+  pdTap(d,()=>{ if(sel && invSel.k==='inv' && ITEMS[sel.id].wear===sl){ wearSlot(invSel.i); invSel=null; renderInvPanel(); return; }
+    if(s){ invSel=null; pdShow={gear:sl}; renderInvPanel(); } });
   return d;
 }
 let pdShow=null;
+// toque seguro no celular: a ação roda depois que o dedo sai da tela (o painel não é remontado no meio do gesto,
+// o que travava o toque em Android antigo). Arrastar de um espaço para outro também funciona: pega e solta.
+let pdDown=null;
+function pdTap(d,fn){ d._tap=fn; d.style.touchAction='none';
+  d.onpointerdown=e=>{ e.stopPropagation(); e.preventDefault(); pdDown={el:d,x:e.clientX,y:e.clientY,t:performance.now()}; }; }
+function pdRelease(e){ const D=pdDown; pdDown=null; if(!D) return;
+  let el=null; try{ el=document.elementFromPoint(e.clientX,e.clientY); }catch(_){} while(el&&!el._tap) el=el.parentElement;
+  if(!el) return; const moved=Math.hypot(e.clientX-D.x,e.clientY-D.y)>12;
+  setTimeout(()=>{ try{ if(el===D.el||!moved) el._tap(); else { invSel=null; D.el._tap(); if(invSel) el._tap(); } }catch(err){ console.warn(err); } },0); }
+addEventListener('pointerup',pdRelease,true); addEventListener('pointercancel',()=>{ pdDown=null; },true);
+setInterval(()=>{ if(pdDown&&performance.now()-pdDown.t>4000) pdDown=null; },1000);
 function itemDetail(s, where){
   const it=ITEMS[s.id], Wp=WEAPONS[s.id], W_=WEAR[s.id], rar=s.rar||'comum';
   let h=`<b class="rar-${rar}">${escapeHtml(instName(s))}${s.qty>1?' ×'+s.qty:''}</b><small> ${rar!=='comum'?RARITY[rar].name:''}</small>`;
@@ -105,17 +115,17 @@ renderInvPanel = function(){
       if(s===player.wInst || (s.id===player.weapon && !player.wInst)) d.classList.add('eq'); }
     else if(selItem) d.classList.add('free');
     if(invSel && invSel.k==='inv' && invSel.i===i) d.classList.add('sel');
-    d.onpointerdown=e=>{ e.stopPropagation(); pdShow=null; clickSlot('inv',i); };
+    pdTap(d,()=>{ pdShow=null; clickSlot('inv',i); });
     bag.appendChild(d); }
   const hot=document.getElementById('inv-hot'); hot.innerHTML='';
   for(let i=0;i<HOTBAR;i++){ const s=inv[i], d=document.createElement('div'); d.className='slot'+(invSel&&invSel.k==='inv'&&invSel.i===i?' sel':'')+(s&&s.id===player.weapon?' eq':'');
-    d.innerHTML=slotHtml(s,(i+1)%10); if(s&&s.rar&&s.rar!=='comum') d.style.borderColor=rarCol(s); d.onpointerdown=e=>{ e.stopPropagation(); pdShow=null; clickSlot('inv',i); }; hot.appendChild(d); }
+    d.innerHTML=slotHtml(s,(i+1)%10); if(s&&s.rar&&s.rar!=='comum') d.style.borderColor=rarCol(s); pdTap(d,()=>{ pdShow=null; clickSlot('inv',i); }); hot.appendChild(d); }
   // baú aberto
   const stw=document.getElementById('inv-store-wrap'), sa=document.getElementById('inv-store-acts'); sa.innerHTML='';
   if(openStore){ stw.style.display='block'; document.getElementById('inv-store-title').textContent=(OBJ_NAMES[openStore.type]||'BAÚ').toUpperCase();
     const el=document.getElementById('inv-store'); el.innerHTML='';
     openStore.store.forEach((s,i)=>{ const d=document.createElement('div'); d.className='slot'+(invSel&&invSel.k==='store'&&invSel.i===i?' sel':''); d.innerHTML=slotHtml(s,''); if(s&&s.rar&&s.rar!=='comum') d.style.borderColor=rarCol(s);
-      d.onpointerdown=e=>{ e.stopPropagation(); pdShow=null; clickSlot('store',i); }; el.appendChild(d); });
+      pdTap(d,()=>{ pdShow=null; clickSlot('store',i); }); el.appendChild(d); });
     const b=document.createElement('button'); b.textContent='Pegar tudo'; b.onclick=()=>{ for(let i=0;i<openStore.store.length;i++) if(openStore.store[i]) moveAll('store',i,'inv',true); renderInvPanel(); }; sa.appendChild(b);
   } else stw.style.display='none';
   // detalhe
