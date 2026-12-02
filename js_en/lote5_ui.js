@@ -141,7 +141,7 @@ const st=document.createElement('style'); st.id='lote5-title'; st.textContent=`
 #front-saves .slot.empty{opacity:.82;min-height:46px}
 @media (max-width:760px){ #front-saves .slot{flex-wrap:wrap!important;gap:6px 8px!important} #front-saves .slot>div{flex:1 1 55%!important} #front-saves .slot .seg{padding:4px 9px!important;font-size:12px!important} #front-saves .slot.empty>div{flex:1 1 40%!important} }
 #screen-title .front-pop .linkbtn{display:block;margin:10px auto 0!important;font-family:'Cinzel',serif;letter-spacing:.1em;color:#e2bd6e!important}
-@media (max-width:760px){
+@media (max-width:760px) and (orientation:portrait){
   #screen-title::before{background-position:58% 50%}
   #screen-title::after{background:linear-gradient(rgba(8,5,3,.72) 0%,rgba(8,5,3,.25) 30%,rgba(8,5,3,0) 48%,rgba(8,5,3,.35) 62%,rgba(8,5,3,.85) 100%)}
   #screen-title .title-box{left:50%!important;top:0!important;bottom:0!important;transform:translateX(-50%)!important;justify-content:space-between;padding:58px 0 54px!important;width:92vw!important;height:100%;box-sizing:border-box}
@@ -153,6 +153,18 @@ const st=document.createElement('style'); st.id='lote5-title'; st.textContent=`
   #screen-title .menu button{padding:10px 14px!important;font-size:16px!important}
 }
 @media (min-width:761px){ #screen-title .tt-head{display:contents} }
+@media (orientation:landscape) and (max-height:540px){
+  #screen-title .title-box{left:max(2vw,12px)!important;top:50%!important;transform:translateY(-50%)!important;width:min(440px,60vw)!important;max-height:100vh;padding:4px 0!important;box-sizing:border-box}
+  #screen-title .tt-head{display:flex!important;flex-direction:column;align-items:center}
+  #screen-title .tt-crest{width:clamp(44px,15vh,74px)!important;margin-bottom:-2px}
+  #screen-title .game-title{font-size:clamp(28px,10vh,44px)!important}
+  #screen-title .tagline{font-size:13px!important;margin:2px 0 8px!important;white-space:normal!important}
+  #screen-title .menu{display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important;width:min(400px,58vw)!important}
+  #screen-title .menu #t-new{grid-column:1/-1}
+  #screen-title .menu button{padding:6px 8px!important;font-size:13px!important;letter-spacing:.06em}
+  #screen-title .studio-tag{font-size:9px!important;bottom:4px!important}
+  #screen-title .front-pop .create-box{max-height:94vh;padding:10px 14px!important}
+}
 `;
 document.head.appendChild(st);
 function mountTitle(){ const sc=document.getElementById('screen-title'); if(!sc||sc.querySelector('.tt-crest')) return; const box=sc.querySelector('.title-box'); if(!box) return;
