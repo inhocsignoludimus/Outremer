@@ -10,3 +10,9 @@ Primeira etapa: **Aurélia**, a capital murada — muralha com torres e portões
 Próximas etapas: porte dos sistemas do Outremer (combate estilo Diablo 2, itens com raridade, skills por uso, magias, comércio e treino, construção, players simulados), mundo aberto com monstros, lealdade às cidades.
 
 Base: After Light (In Hoc Signo Ludimus). Criador: Rodrigo Torquato Mazzoli.
+
+## Licença
+
+**Todos os direitos reservados** © 2026 Rodrigo Torquato Mazzoli — In Hoc Signo Ludimus.
+
+O código e os recursos deste repositório estão disponíveis para consulta e para jogar online, mas **não** podem ser copiados, modificados ou redistribuídos sem autorização por escrito. Todos os jogos do estúdio In Hoc Signo Ludimus são de propriedade exclusiva de Rodrigo Torquato Mazzoli, sem licença de código aberto. As fontes Pixelify Sans, Cinzel e Cormorant Garamond mantêm a licença SIL Open Font License 1.1, em `assets/fonts/OFL.txt`.
