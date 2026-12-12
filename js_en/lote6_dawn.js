@@ -88,7 +88,7 @@ D.pose=function(e,k){ let s=D.st.get(e); const t=now();
   else s.amp=Math.max(0,s.amp-dt*6);
   const A=s.amp, sn=Math.sin(s.ph); let hop=0, rot=0, sx=1, sy=1, dx=0, dy=0;
   if(mounted){ hop=Math.abs(sn)*3.2*A; rot=Math.sin(s.ph+.6)*.05*A*(s.lean||FACE_SIGN[e.face]||0); }
-  else { hop=Math.abs(sn)*(beast?2:3.4)*A; rot=sn*(beast?.05:.122)*A; const land=1-Math.abs(sn); sy=1-.05*land*land*A; sx=1+.04*land*land*A; }
+  else { hop=Math.abs(sn)*(beast?2:1.1)*A; rot=sn*(beast?.05:.018)*A; const land=1-Math.abs(sn); sy=1-(beast?.05:.015)*land*land*A; sx=1+(beast?.04:.01)*land*land*A; }
   const frozen=s.frozenT>t;
   if(!frozen){ const b=Math.sin(t*2.6+s.seed)*(1-A); sy*=1+.02*b; sx*=1-.012*b; }
   // ataque do jogador: preparo → investida → volta

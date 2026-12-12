@@ -7,10 +7,10 @@
 const C=ISOC, TW=C.TW, TH=C.TH, WH=C.WH, CK=16; // ladrilhos por pedaço de chão
 // Lote 5 (relevo): altura do ladrilho (0..3) e deslocamento vertical das figuras; sem js/lote5_relevo.js tudo fica plano
 const RV=()=>!!(window.RELEVO&&RELEVO.on), EP=24, ELT=(x,y)=>RV()?RELEVO.elev(x,y):0, EPX=e=>RV()?RELEVO.entPx(e):0;
-let camMode; try{ camMode=localStorage.getItem('outremer_cam')||'iso'; }catch(e){ camMode='iso'; }
+let camMode; try{ camMode=localStorage.getItem('outremer_cam')||'iso'; }catch(e){ camMode='iso'; } if(camMode==='fp') camMode='iso';
 window.isoOn=()=>camMode==='iso' && typeof player!=='undefined' && !!player && !driving;
 window.camModeGet=()=>camMode;
-window.setCam=function(m){ camMode=m; try{ localStorage.setItem('outremer_cam',m); }catch(e){} if(m!=='iso'){ try{ resize(); }catch(e){} } syncCamUI(); };
+window.setCam=function(m){ if(m==='fp') m='iso'; camMode=m; try{ localStorage.setItem('outremer_cam',m); }catch(e){} if(m!=='iso'){ try{ resize(); }catch(e){} } syncCamUI(); };
 // ---------- cor final (menos saturação, contraste leve, tom quente) ----------
 function grade(r,g,b){ const l=r*.3+g*.59+b*.11; r=l+(r-l)*.82; g=l+(g-l)*.82; b=l+(b-l)*.82;
   return [(r-128)*1.06+133, (g-128)*1.06+129, (b-128)*1.06+122]; }
@@ -64,20 +64,21 @@ function pumpFloor(want){ // want: pedaços em ordem de prioridade
 const sCache=new Map(), S_MAX=5000;
 function cacheGet(k,make){ let v=sCache.get(k); if(v) return v; if(overBudget()&&!cacheGet.force) return null; v=make(); sCache.set(k,v); if(sCache.size>S_MAX) sCache.delete(sCache.keys().next().value); return v; }
 function localToS(ax,ay,U0,V0){ return (U,V)=>[ax+(U-U0-(V-V0))*TW/2, ay+(U-U0+(V-V0))*TH/2]; }
-function wallImg(x,y){ return cacheGet('w'+(y*W+x),()=>{ const i=y*W+x, t0=map[i], cw=TW+8, ch=WH+TH+10, ax=cw/2, ay=WH+6+TH/2;
+function wallImg(x,y,full){ return cacheGet((full?'W':'w')+(y*W+x),()=>{ const i=y*W+x, t0=map[i], cw=TW+8, ch=WH+TH+10, ax=cw/2, ay=WH+6+TH/2;
   const cv=document.createElement('canvas'); cv.width=cw; cv.height=ch; const g=cv.getContext('2d'), im=g.createImageData(cw,ch), toS=localToS(ax,ay,x+.5,y+.5);
   const M=MATS[mat[i]]||MATS[6], back1=map[i-1], back2=map[i-W], nl=map[i+W], nr=map[i+1];
-  const low=(C.INTERIOR.has(back1)||C.INTERIOR.has(back2))&&!C.INTERIOR.has(nl)&&!C.INTERIOR.has(nr), Hh=low?8:WH, win=t0===TL.WINDOW&&!low;
+  const low=!full&&(C.INTERIOR.has(back1)||C.INTERIOR.has(back2))&&!C.INTERIOR.has(nl)&&!C.INTERIOR.has(nr), Hh=low?8:WH, win=t0===TL.WINDOW&&!low;
   const cU1=C.isPanel(map[i+1]), cU0=C.isPanel(map[i-1]), cV1=C.isPanel(map[i+W]), cV0=C.isPanel(map[i-W]), X=x+.5, Y=y+.5;
   if(cV0) C.drawPanel(im,cw,ch,toS,X,Y-.5,false,.5,Hh,M,win,low); if(cU0) C.drawPanel(im,cw,ch,toS,X-.5,Y,true,.5,Hh,M,win,low);
   if(cU1) C.drawPanel(im,cw,ch,toS,X,Y,true,.5,Hh,M,win,low); if(cV1) C.drawPanel(im,cw,ch,toS,X,Y,false,.5,Hh,M,win,low);
   if(!(cU0||cU1||cV0||cV1)) C.drawPanel(im,cw,ch,toS,X-.1,Y,true,.2,Hh,M,false,low);
   g.putImageData(im,0,0); gradeCanvas(cv); return {cv,ax,ay,low}; }); }
 function doorImg(x,y,open){ return cacheGet('d'+(y*W+x)+(open?'o':'c'),()=>{ const i=y*W+x, cw=TW+8, ch=WH+TH+10, ax=cw/2, ay=WH+6+TH/2;
-  const cv=document.createElement('canvas'); cv.width=cw; cv.height=ch; if(open) return {cv,ax,ay};
+  const cv=document.createElement('canvas'); cv.width=cw; cv.height=ch;
   const g=cv.getContext('2d'), im=g.createImageData(cw,ch), toS=localToS(ax,ay,x+.5,y+.5), M={face:'#6a4628',line:'#3a2414',cap:'#4a3018',pat:'planks'};
   const alongU=C.isPanel(map[i-1])||C.isPanel(map[i+1]);
-  if(alongU) C.drawPanel(im,cw,ch,toS,x,y+.5,true,1,WH*.8,M,false,false); else C.drawPanel(im,cw,ch,toS,x+.5,y,false,1,WH*.8,M,false,false);
+  if(open){ if(alongU) C.drawPanel(im,cw,ch,toS,x+.1,y+.5,false,.8,WH*.8,M,false,false); else C.drawPanel(im,cw,ch,toS,x+.5,y+.1,true,.8,WH*.8,M,false,false); }
+  else if(alongU) C.drawPanel(im,cw,ch,toS,x,y+.5,true,1,WH*.8,M,false,false); else C.drawPanel(im,cw,ch,toS,x+.5,y,false,1,WH*.8,M,false,false);
   g.putImageData(im,0,0); gradeCanvas(cv); return {cv,ax,ay}; }); }
 function l1Img(k,cx,cy){ const im=LOTE1.img[k], m=LOTE1.meta[k]; const cv=document.createElement('canvas'); cv.width=im.width; cv.height=im.height; cv.getContext('2d').drawImage(im,0,0); gradeCanvas(cv); return {cv,ax:m.ax+cx,ay:m.ay+cy}; }
 function rockImg(x,y){ if(window.LOTE1&&LOTE1.ready){ const k=LOTE1.rockKey(biomeAt(x,y),x,y); return cacheGet('R'+k,()=>l1Img(k,0,12)); }
@@ -194,6 +195,70 @@ function staticImg(it){ let im, X, Y;
   else if(it.k==='o'){ im=propImg(it.o); if(im===NOPROP) return null; [X,Y]=W2S(it.o.x*T,it.o.y*T); }
   else if(it.k==='f'){ im=fenceImg(); [X,Y]=W2S((it.x+.5)*T,(it.y+.5)*T); }
   if(!im) return null; Y-=(it.ev||0)*EP; return {cv:im.cv,x:X-im.ax,y:Y-im.ay,w:im.cv.width,h:im.cv.height,low:!!im.low,tree:!!it.tree}; }
+// ---------- telhados: de fora a casa fica fechada; o corte só aparece quando o herói entra ----------
+const roofA=new Map(); let roofT=0, roofMk=0;
+const hexRGB=h=>{ h=(h||'#7a4a32').replace('#',''); if(h.length===3) h=h.split('').map(c=>c+c).join(''); const n=parseInt(h,16); return [n>>16&255,n>>8&255,n&255]; };
+const rgbS=(c,k)=>`rgb(${Math.max(0,Math.min(255,c[0]*k))|0},${Math.max(0,Math.min(255,c[1]*k))|0},${Math.max(0,Math.min(255,c[2]*k))|0})`;
+function frontWalls(b){ if(b._fw) return b._fw; const L=[]; for(let y=b.y;y<b.y+b.h;y++) for(let x=b.x;x<b.x+b.w;x++){ if(x!==b.x+b.w-1&&y!==b.y+b.h-1) continue; const t=map[y*W+x]; if(t===TL.WALL||t===TL.WINDOW) L.push([x,y]); }
+  L.sort((p,q)=>p[0]+p[1]-q[0]-q[1]); return b._fw=L; }
+function roofPoly(g,pts,fill){ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let k=1;k<pts.length;k++) g.lineTo(pts[k][0],pts[k][1]); g.closePath(); g.fillStyle=fill; g.fill(); }
+function shingles(g,pts,a0,a1,b0,b1,n,col){ // linhas de telha paralelas ao beiral (a0→a1 é o beiral, b0→b1 a cumeeira)
+  g.save(); g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let k=1;k<pts.length;k++) g.lineTo(pts[k][0],pts[k][1]); g.closePath(); g.clip();
+  g.strokeStyle=col; g.lineWidth=1; for(let k=1;k<n;k++){ const t=k/n, x0=a0[0]+(b0[0]-a0[0])*t, y0=a0[1]+(b0[1]-a0[1])*t, x1=a1[0]+(b1[0]-a1[0])*t, y1=a1[1]+(b1[1]-a1[1])*t;
+    g.beginPath(); g.moveTo(x0,y0+.5); g.lineTo(x1,y1+.5); g.stroke();
+    const seg=Math.hypot(x1-x0,y1-y0), m=Math.max(2,Math.floor(seg/7)); for(let j=0;j<m;j++){ const u=(j+(k%2?.5:0))/m; const px=x0+(x1-x0)*u, py=y0+(y1-y0)*u; g.beginPath(); g.moveTo(px,py); g.lineTo(px+(b0[0]-a0[0])/n*.9,py+(b0[1]-a0[1])/n*.9); g.stroke(); } }
+  g.restore(); }
+function drawRoof(g,b,P,z0){ const o=.25, c=hexRGB(b.roof), x0=b.x-o, x1=b.x+b.w+o, y0=b.y-o, y1=b.y+b.h+o;
+  const M=MATS[b.mat]||MATS[6], wall=rgbS(hexRGB(M&&M.face||'#8a7a62'),.72);
+  if(b.flat||b.levant||b.dome){ const top=[P(x0,y0,z0),P(x1,y0,z0),P(x1,y1,z0),P(x0,y1,z0)]; const sc=hexRGB(b.roof||'#5a5650');
+    roofPoly(g,top,rgbS(sc,.92)); shingles(g,top,top[3],top[2],top[0],top[1],Math.max(3,Math.round(b.h*1.2)),rgbS(sc,.8));
+    const pz=6; roofPoly(g,[P(x0,y1,z0),P(x1,y1,z0),P(x1,y1,z0+pz),P(x0,y1,z0+pz)],rgbS(sc,.78)); roofPoly(g,[P(x1,y0,z0),P(x1,y1,z0),P(x1,y1,z0+pz),P(x1,y0,z0+pz)],rgbS(sc,.66));
+    roofPoly(g,[P(x0,y0,z0),P(x1,y0,z0),P(x1,y0,z0+pz),P(x0,y0,z0+pz)],rgbS(sc,.86)); roofPoly(g,[P(x0,y0,z0),P(x0,y1,z0),P(x0,y1,z0+pz),P(x0,y0,z0+pz)],rgbS(sc,.9));
+    g.fillStyle=rgbS(sc,.7); for(let u=x0+.4;u<x1-.2;u+=1.1){ const a=P(u,y1,z0+pz), q=P(u+.5,y1,z0+pz); g.fillRect(Math.min(a[0],q[0]),Math.min(a[1],q[1])-4,Math.abs(q[0]-a[0])+1,4+Math.abs(q[1]-a[1])); }
+    if(b.dome){ const cx=(b.x+b.w/2), cy=(b.y+b.h/2), C0=P(cx,cy,z0), R=Math.min(b.w,b.h)*TW*.18; g.fillStyle=rgbS(sc,.95); g.beginPath(); g.ellipse(C0[0],C0[1]-R*.35,R,R*.95,0,Math.PI,0); g.fill(); g.fillStyle=rgbS(sc,.75); g.fillRect(C0[0]-R,C0[1]-R*.35,2*R,3); }
+    return; }
+  const rh=Math.max(16,Math.min(74,Math.min(b.w,b.h)*TH*.62)), n=Math.max(3,Math.round(Math.min(b.w,b.h)*1.15));
+  if(b.w>=b.h){ const ym=b.y+b.h/2, R0=P(x0,ym,z0+rh), R1=P(x1,ym,z0+rh), A=P(x0,y0,z0), B=P(x1,y0,z0), C2=P(x1,y1,z0), D=P(x0,y1,z0);
+    const back=[A,B,R1,R0], front=[D,C2,R1,R0], gable=[B,C2,R1];
+    roofPoly(g,back,rgbS(c,.78)); shingles(g,back,A,B,R0,R1,n,rgbS(c,.6));
+    roofPoly(g,gable,wall); g.strokeStyle='rgba(0,0,0,.35)'; g.beginPath(); g.moveTo(B[0],B[1]); g.lineTo(R1[0],R1[1]); g.lineTo(C2[0],C2[1]); g.stroke();
+    roofPoly(g,front,rgbS(c,1)); shingles(g,front,D,C2,R0,R1,n,rgbS(c,.72));
+    g.strokeStyle=rgbS(c,.5); g.lineWidth=2; g.beginPath(); g.moveTo(R0[0],R0[1]); g.lineTo(R1[0],R1[1]); g.stroke(); g.lineWidth=1;
+    g.strokeStyle=rgbS(c,.45); g.beginPath(); g.moveTo(D[0],D[1]); g.lineTo(C2[0],C2[1]); g.stroke(); }
+  else { const xm=b.x+b.w/2, R0=P(xm,y0,z0+rh), R1=P(xm,y1,z0+rh), A=P(x0,y0,z0), B=P(x1,y0,z0), C2=P(x1,y1,z0), D=P(x0,y1,z0);
+    const west=[A,D,R1,R0], east=[B,C2,R1,R0], gable=[D,C2,R1];
+    roofPoly(g,west,rgbS(c,.86)); shingles(g,west,A,D,R0,R1,n,rgbS(c,.66));
+    roofPoly(g,east,rgbS(c,.7)); shingles(g,east,B,C2,R0,R1,n,rgbS(c,.55));
+    roofPoly(g,gable,wall); g.strokeStyle='rgba(0,0,0,.35)'; g.beginPath(); g.moveTo(D[0],D[1]); g.lineTo(R1[0],R1[1]); g.lineTo(C2[0],C2[1]); g.stroke();
+    g.strokeStyle=rgbS(c,.5); g.lineWidth=2; g.beginPath(); g.moveTo(R0[0],R0[1]); g.lineTo(R1[0],R1[1]); g.stroke(); g.lineWidth=1; } }
+function roofPass(g,now,F){ if(!window.ISO_ROOFS_ON&&window.ISO_ROOFS_ON!==undefined) return; if(typeof buildings==='undefined'||!buildings) return;
+  const dt=Math.min(.1,Math.max(0,(now-(roofT||now))/1000)); roofT=now; roofMk=0;
+  const pu=player.x/T, pv=player.y/T, [PX,PY0]=W2S(player.x,player.y), PY=PY0-EPX(player), vis=[];
+  for(const b of buildings){ if(!b||b.x+b.w<F.U0-2||b.x>F.U1+2||b.y+b.h<F.V0-2||b.y>F.V1+2) continue; vis.push(b); }
+  vis.sort((p,q)=>(p.x+p.w+p.y+p.h)-(q.x+q.w+q.y+q.h));
+  for(const b of vis){ try{ roofOne(g,now,F,b,dt,pu,pv,PX,PY); }catch(e){ if(!window._roofErr){ window._roofErr=String(e&&e.stack||e); } } } }
+function roofOne(g,now,F,b,dt,pu,pv,PX,PY){ { const inside=player.inB===b.id||(pu>=b.x&&pu<b.x+b.w&&pv>=b.y&&pv<b.y+b.h);
+    let a=roofA.has(b.id)?roofA.get(b.id):(inside?0:1); a+=((inside?0:1)-a)*Math.min(1,dt*8); roofA.set(b.id,a); if(a<.03) return;
+    const ev=ELT(Math.floor(b.x+b.w/2),Math.floor(b.y+b.h/2)), z0=WH-1+ev*EP, P=(u,v,z)=>{ const r=W2S(u*T,v*T); return [r[0],r[1]-z]; };
+    const xs=[P(b.x,b.y,0),P(b.x+b.w,b.y,0),P(b.x+b.w,b.y+b.h,0),P(b.x,b.y+b.h,0)], top=Math.min(...xs.map(q=>q[1]))-z0-80, L=Math.min(...xs.map(q=>q[0]))-10, R=Math.max(...xs.map(q=>q[0]))+10, Bt=Math.max(...xs.map(q=>q[1]))+4;
+    if(R<0||L>F.bw||Bt<0||top>F.bh) return;
+    const behind=!inside&&pu<b.x+b.w+.3&&pv<b.y+b.h+.3&&PX>L&&PX<R&&PY>top&&PY-20<Bt;
+    g.globalAlpha=a*(behind?.35:1);
+    for(const [x,y] of frontWalls(b)){ let im=sCache.get('W'+(y*W+x)); if(!im&&roofMk<10){ roofMk++; cacheGet.force=true; try{ im=wallImg(x,y,true); }finally{ cacheGet.force=false; } } if(!im){ const lo=wallImg(x,y); if(lo){ const [X,Y]=W2S((x+.5)*T,(y+.5)*T); g.drawImage(lo.cv,X-lo.ax,Y-lo.ay-ev*EP); } continue; } const [X,Y]=W2S((x+.5)*T,(y+.5)*T); g.drawImage(im.cv,X-im.ax,Y-im.ay-ev*EP); }
+    if(!b._rc||b._rcEv!==ev){ const base=W2S(b.x*T,b.y*T), pad=40, Q=(u,v,z)=>{ const r=P(u,v,z); return [r[0]-base[0]+cw2, r[1]-base[1]+ch2]; };
+      const xsR=[P(b.x-.3,b.y-.3,0),P(b.x+b.w+.3,b.y-.3,0),P(b.x+b.w+.3,b.y+b.h+.3,0),P(b.x-.3,b.y+b.h+.3,0)], minX=Math.min(...xsR.map(q=>q[0]))-pad, maxX=Math.max(...xsR.map(q=>q[0]))+pad, minY=Math.min(...xsR.map(q=>q[1]))-z0-90, maxY=Math.max(...xsR.map(q=>q[1]))-z0+pad;
+      var cw2=base[0]-minX, ch2=base[1]-minY; const cv=document.createElement('canvas'); cv.width=Math.ceil(maxX-minX); cv.height=Math.ceil(maxY-minY);
+      drawRoof(cv.getContext('2d'),b,Q,z0); b._rc=cv; b._rcO=[cw2,ch2]; b._rcEv=ev; }
+    { const base=W2S(b.x*T,b.y*T); g.drawImage(b._rc,Math.round(base[0]-b._rcO[0]),Math.round(base[1]-b._rcO[1])); } g.globalAlpha=1;
+    // o que está na frente da casa volta para cima do telhado
+    const front=(tx,ty)=>tx>=b.x+b.w||ty>=b.y+b.h, over=(x,y,w,h)=>x<R&&x+w>L&&y<Bt&&y+h>top;
+    for(const [Lr,sx,sy] of F.layersDrawn) for(const r of Lr.items){ if(r.tx==null||!front(r.tx,r.ty)) continue; const rx=sx-LPX+r.x, ry=sy-LPT+r.y; if(!over(rx,ry,r.w,r.h)) continue;
+      if(r.piece){ try{ RELEVO.drawPiece(g,r.piece,(U,V)=>W2S(U*T,V*T)); }catch(e){} continue; } g.drawImage(r.cv,rx,ry); }
+    for(const it of F.dyn){ const tx=it.o?it.o.x:it.x, ty=it.o?it.o.y:it.y; if(tx==null||!front(tx,ty)) continue;
+      if(it.k==='door'){ const dr=doors.get(it.y*W+it.x); if(!dr) continue; const im=doorImg(it.x,it.y,!!dr.open); if(!im) continue; const [X,Y]=W2S((it.x+.5)*T,(it.y+.5)*T); if(over(X-im.ax,Y-im.ay,im.cv.width,im.cv.height)) g.drawImage(im.cv,X-im.ax,Y-im.ay); continue; }
+      if(it.k==='sprite'){ const o=it.o, w=o.w||1, h=o.h||1, [X,Y1]=W2S((o.x+w/2)*T,(o.y+h)*T), Y=Y1-(it.ev||0)*EP; if(!over(X-40,Y-80,80,90)) continue; g.save(); g.translate(Math.round(X-w*8*SCL),Math.round(Y-h*16*SCL)); g.scale(SCL,SCL); try{ drawObj(g,o,0,0,now); }catch(e){} g.restore(); continue; }
+      if(it.k==='w'||it.k==='f'||it.k==='t'||it.k==='o'){ const r=staticImg(it); if(r&&over(r.x,r.y,r.w,r.h)) g.drawImage(r.cv,r.x,r.y); } }
+    for(const e of F.ents){ const eu=e.e.x/T, evv=e.e.y/T; if(!front(eu,evv)) continue; const [X,Y]=W2S(e.e.x,e.e.y); if(!over(X-20,Y-70,40,76)) continue; F.drawEnt(e); } } }
 // ladrilho do chão já montado (para o topo dos platôs)
 window.isoFloorTile=(x,y)=>{ const cu=Math.floor(x/CK), cv=Math.floor(y/CK), f=floorCache.get(chunkKey(cu,cv)); if(!f) return null; const U0=cu*CK, V0=cv*CK;
   return {cv:f, x:(CK*TW/2+(x-U0-(y-V0))*TW/2-TW/2)/FR, y:((x-U0+y-V0)*TH/2)/FR, FR}; };
@@ -211,7 +276,7 @@ function getLayer(cu,cv){ const k=chunkKey(cu,cv); let L=layers.get(k);
   while(L.idx<st.length){ if(overBudget()) return L; if(st[L.idx].k==='e'){ const it=st[L.idx], toL=(U,V)=>[LPX+(U-cu*CK-(V-cv*CK))*TW/2+CK*TW/2, LPT+(U-cu*CK+V-cv*CK)*TH/2];
       const rr=RV()?RELEVO.drawPiece(L.g,it,toL):null; if(rr) L.items.push({x:rr.x,y:rr.y,w:rr.w,h:rr.h,d:it.d,ev:it.ev,piece:it,cu,cv}); L.idx++; continue; }
     const r=staticImg(st[L.idx]); if(!r){ if(overBudget()) return L; L.idx++; continue; }
-    const rx=r.x-sx+LPX, ry=r.y-sy+LPT; L.g.drawImage(r.cv,rx,ry); L.items.push({cv:r.cv,x:rx,y:ry,w:r.w,h:r.h,d:st[L.idx].d,low:r.low,tree:r.tree}); L.idx++; }
+    const rx=r.x-sx+LPX, ry=r.y-sy+LPT; L.g.drawImage(r.cv,rx,ry); { const q=st[L.idx]; L.items.push({cv:r.cv,x:rx,y:ry,w:r.w,h:r.h,d:q.d,low:r.low,tree:r.tree,tx:q.o?q.o.x:q.x,ty:q.o?q.o.y:q.y}); } L.idx++; }
   L.done=true; L.g=null; while(layers.size>LAYER_MAX) layers.delete(layers.keys().next().value); return L; }
 function isoRenderFrame(now){
   frameT0=performance.now(); adapt(frameT0); const [bw,bh]=isoSize(), g=bctx;
@@ -257,14 +322,15 @@ function isoRenderFrame(now){
   const list=dyn.concat(ents); list.sort((a,b)=>a.d-b.d);
   const [PX,PY]=W2S(player.x,player.y), pdep=dep(player.x/T,player.y/T);
   let hid=false;
-  for(const it of list){
-    if(it.k==='n'||it.k==='r'||it.k==='a'||it.k==='p'){ const e=it.e, [X,Y0]=W2S(e.x,e.y), Y=Y0-EPX(e);
+  const drawEnt=it=>{ const e=it.e, [X,Y0]=W2S(e.x,e.y), Y=Y0-EPX(e);
       const of=e.face; e.face=screenFace(e,it.k); let Q=null; if(DW) try{ Q=DW.pose(e,it.k); }catch(err){ Q=null; } // lote6: pose procedural
       const qs=Q?Q.sh:1, qx=Q?Q.dx:0, qy=Q?Q.dy:0; g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(X+3+qx,Y+1+qy,12*qs,5*qs,0,0,7); g.fill();
       g.save(); g.translate(Math.round(X+qx),Math.round(Y+qy-(Q?Q.hop:0))); if(Q){ if(Q.rot) g.rotate(Q.rot); if(Q.sx!==1||Q.sy!==1) g.scale(Q.sx,Q.sy); } g.scale(SCL,SCL);
       try{ if(it.k==='n') drawNPC(g,e,0,0); else if(it.k==='r') drawRaider(g,e,0,0); else if(it.k==='a') drawAnimal(g,e,0,0); else drawPlayer(g,0,-(player.onTower?26:0)); }catch(err){}
-      g.restore(); e.face=of; continue; }
-    if(it.k==='door'){ const dr=doors.get(it.y*W+it.x); if(!dr||dr.open) continue; const im=doorImg(it.x,it.y,false); if(!im) continue; const [X,Y]=W2S((it.x+.5)*T,(it.y+.5)*T); g.drawImage(im.cv,X-im.ax,Y-im.ay); continue; }
+      g.restore(); e.face=of; };
+  for(const it of list){
+    if(it.k==='n'||it.k==='r'||it.k==='a'||it.k==='p'){ drawEnt(it); continue; }
+    if(it.k==='door'){ const dr=doors.get(it.y*W+it.x); if(!dr) continue; const im=doorImg(it.x,it.y,!!dr.open); if(!im) continue; const [X,Y]=W2S((it.x+.5)*T,(it.y+.5)*T); g.drawImage(im.cv,X-im.ax,Y-im.ay); continue; }
     if(it.k==='lm'){ try{ const r=lmIsoDraw(g,it.o,now,W2S,true); if(r){ const fade=it.d>pdep&&PX>r.x+r.w*.25&&PX<r.x+r.w*.75&&PY>r.y+r.h*.2&&PY<r.y+r.h-20; if(fade) g.globalAlpha=.42; g.drawImage(r.cv,r.x,r.y); g.globalAlpha=1; } lmIsoDraw(g,it.o,now,W2S,false); }catch(e){} continue; }
     if(it.k==='e'){ if(RV()) try{ RELEVO.drawPiece(g,it,(U,V)=>W2S(U*T,V*T)); }catch(e){} continue; }
     if(it.k==='sprite'&&it.o.type==='hearth'){ try{ isoHearth(g,it.o,now); }catch(e){} continue; }
@@ -279,6 +345,7 @@ function isoRenderFrame(now){
       if(X+16<rx||X-16>rx+r.w||Y-52>ry+r.h||Y+4<ry) continue; redo.add(r);
       if(r.piece){ if(e.k==='p') hid=true; try{ RELEVO.drawPiece(g,r.piece,(U,V)=>W2S(U*T,V*T)); }catch(err){} continue; }
       if(e.k==='p'&&!r.low){ hid=true; g.globalAlpha=r.tree?.3:.38; } g.drawImage(r.cv,rx,ry); g.globalAlpha=1; } }
+  try{ roofPass(g,now,{U0,U1,V0,V1,bw,bh,ents,dyn,layersDrawn,drawEnt}); }catch(err){}
   // herói atrás de árvore/parede: silhueta translúcida por cima (como no Diablo)
   if(hid){ const [X,Y]=W2S(player.x,player.y); const Q2=DW&&DW.lastPose(player); g.save(); g.globalAlpha=.55; g.translate(Math.round(X+(Q2?Q2.dx:0)),Math.round(Y-EPX(player)+(Q2?Q2.dy-Q2.hop:0))); if(Q2){ if(Q2.rot) g.rotate(Q2.rot); g.scale(Q2.sx,Q2.sy); } g.scale(SCL,SCL); const of=player.face, st=faceMem.get(player); if(st&&st.f) player.face=st.f; try{ drawPlayer(g,0,0); }catch(e){} player.face=of; g.restore(); }
   // efeitos no chão/ar com a mesma projeção (partículas, rastros, magias, fantasma da construção)
@@ -296,7 +363,7 @@ function isoRenderFrame(now){
   const dk=darkness(time);
   if(dk>0.01){ const lights=[];
     for(const [cu,cv] of vch) for(const it of chunkItems(cu,cv).stat.concat(chunkItems(cu,cv).dyn)) if(it.o&&it.o.light){ const [X,Y]=W2S(it.o.x*T+8,it.o.y*T+8); lights.push([X,Y-20-(it.ev||0)*EP,150*flick(now,it.o.seed||1),.32]); }
-    const [lx,ly0]=W2S(player.x,player.y), ly=ly0-pev; lights.push([lx,ly-24,70,0]); if(player.lanternOn&&hasItem('lantern')) lights.push([lx,ly-24,190*flick(now,3),.22]);
+    const [lx,ly0]=W2S(player.x,player.y), ly=ly0-pev; if(player.lanternOn&&hasItem('lantern')) lights.push([lx,ly-24,190*flick(now,3),.22]);
     if(window.ISO_LIGHTS) for(const f of ISO_LIGHTS) try{ f(lights,W2S,now,bw,bh); }catch(e){}
     lctx.globalCompositeOperation='source-over'; lctx.clearRect(0,0,bw,bh); lctx.fillStyle=`rgba(4,6,16,${dk})`; lctx.fillRect(0,0,bw,bh); lctx.globalCompositeOperation='destination-out';
     for(const [x,y,r] of lights){ if(x<-r||x>bw+r||y<-r||y>bh+r) continue; const gr=lctx.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(.55,'rgba(0,0,0,.7)'); gr.addColorStop(1,'rgba(0,0,0,0)'); lctx.fillStyle=gr; lctx.fillRect(x-r,y-r,2*r,2*r); }
@@ -333,12 +400,12 @@ if(typeof monsterAt==='function'){ const _ma=monsterAt; monsterAt=function(wx,wy
 if(typeof npcAt==='function'){ const _na=npcAt; npcAt=function(wx,wy){ if(!isoOn()) return _na(wx,wy); for(const n of npcs){ if(n.dead||!n.active) continue; if(screenHit(n)>=0) return n; } for(const a of animals){ if(screenHit(a,30)>=0) return {animal:a}; } return null; }; }
 // mudanças no mapa (construção, casas): refaz o chão e as peças daquele lugar
 if(typeof dirtyChunks==='function'){ const _dc=dirtyChunks; dirtyChunks=function(x,y){ _dc(x,y);
-  const kk=chunkKey(Math.floor(x/CK),Math.floor(y/CK)); floorCache.delete(kk); layers.delete(kk); itemsCache.delete(kk); for(let yy=y-2;yy<=y+2;yy++) for(let xx=x-2;xx<=x+2;xx++){ sCache.delete('w'+(yy*W+xx)); sCache.delete('r'+(yy*W+xx)); } }; }
+  const kk=chunkKey(Math.floor(x/CK),Math.floor(y/CK)); floorCache.delete(kk); layers.delete(kk); itemsCache.delete(kk); for(let yy=y-2;yy<=y+2;yy++) for(let xx=x-2;xx<=x+2;xx++){ sCache.delete('w'+(yy*W+xx)); sCache.delete('W'+(yy*W+xx)); sCache.delete('r'+(yy*W+xx)); } }; }
 // ---------- opção de câmera ----------
 function syncCamUI(){ const s=document.getElementById('o-cam'); if(s) s.value=camMode; const b=document.getElementById('m-cam'); if(b) b.textContent=(camMode==='iso'?'Camera: Isometric':camMode==='fp'?'Camera: First person':'Camera: Classic')+' (switch)'; }
 const box=document.querySelector('#front-options .create-box');
-if(box){ const d=document.createElement('label'); d.className='opt'; d.innerHTML='Camera <select id="o-cam"><option value="iso">Isometric (2.5D)</option><option value="fp">First person (3D)</option><option value="classic">Classic (top-down)</option></select>';
+if(box){ const d=document.createElement('label'); d.className='opt'; d.innerHTML='Camera <select id="o-cam"><option value="iso">Isometric (2.5D)</option><option value="classic">Classic (top-down)</option></select>';
   const ref=box.querySelectorAll('label')[1]||null; box.insertBefore(d,ref); document.getElementById('o-cam').onchange=e=>setCam(e.target.value); }
-const mui=document.getElementById('m-ui'); if(mui){ const b=document.createElement('button'); b.className='mbtn'; b.id='m-cam'; mui.after(b); b.onclick=()=>setCam(camMode==='iso'?'fp':camMode==='fp'?'classic':'iso'); }
+const mui=document.getElementById('m-ui'); if(mui){ const b=document.createElement('button'); b.className='mbtn'; b.id='m-cam'; mui.after(b); b.onclick=()=>setCam(camMode==='iso'?'classic':'iso'); }
 syncCamUI();
 })();

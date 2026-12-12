@@ -2638,7 +2638,7 @@ function render(now){
     if(player.lanternOn && hasItem('lantern')) lights.push({x:px,y:py,r:92*flick(now,3),a:1,warm:.22});
     if(player.flashT>0) lights.push({x:px,y:py,r:85,a:1,warm:.5});
     if(player.matchT>0) lights.push({x:px,y:py,r:46*flick(now*1.8,7)*Math.min(1,player.matchT/2),a:1,warm:.25});
-    lights.push({x:px,y:py,r:30,a:.55,warm:0});
+    // (sem auréola própria: só lanterna, fósforo e magia iluminam o herói)
     for(const b of seenB) if(poweredB.has(b.id)){
       for(let yy=b.y+2; yy<b.y+b.h-1; yy+=6) for(let xx=b.x+2; xx<b.x+b.w-1; xx+=6) lights.push({x:xx*T+8-cx,y:yy*T+8-cy,r:72,a:.95,warm:.18}); }
     for(const ci of vis) for(const o of chunkObjs[ci]) if(o.type==='lamp' && poweredLamps.has(o)) lights.push({x:o.x*T+8-cx,y:o.y*T-cy,r:80,a:1,warm:.3});
