@@ -138,15 +138,16 @@ renderInvPanel = function(){
     if(invSel.k==='inv'){
       btn(it.wear ? 'Vestir' : it.weapon ? (player.weapon===sel.id?'Guardar arma':'Empunhar') : it.use ? 'Usar' : '—', ()=>{ if(it.wear||it.weapon||it.use){ useSlot(invSel.i); invSel=null; renderInvPanel(); } });
       btn('Largar', ()=>{ dropSlot(invSel.i); invSel=null; renderInvPanel(); });
+      if(it.wear||it.weapon){ const h=document.createElement('div'); h.className='desc'; h.style.cssText='font-size:12px;opacity:.8;margin-top:4px;width:100%'; h.textContent='Dica: toque duas vezes num item para vestir ou empunhar.'; acts.appendChild(h); }
       if(openStore) btn('Guardar no baú →', ()=>moveAll('inv',invSel.i,'store'));
     } else btn('← Pegar', ()=>moveAll('store',invSel.i,'inv'));
-  } else info.innerHTML=`<div class="desc">Toque num item para ver; toque em outro lugar da bolsa para mover. Para vestir, toque na peça e depois no espaço do boneco (ou em “Vestir”).</div>`;
+  } else info.innerHTML=`<div class="desc">Toque num item para ver; toque em outro lugar da bolsa para mover. <b>Toque duas vezes</b> numa arma ou roupa para empunhar ou vestir.</div>`;
 };
 // mover: troca peças inteiras (não perde raridade); só empilha o que empilha
 clickSlot = function(k,i){
   const arr=slotArr(k);
   if(!invSel){ if(arr[i]) invSel={k,i}; renderInvPanel(); return; }
-  if(invSel.k===k && invSel.i===i){ invSel=null; renderInvPanel(); return; }
+  if(invSel.k===k && invSel.i===i){ const it=arr[i]&&ITEMS[arr[i].id]; if(k==='inv'&&it&&(it.wear||it.weapon)){ useSlot(i); invSel=null; renderInvPanel(); renderHotbar(); return; } invSel=null; renderInvPanel(); return; }
   const A=slotArr(invSel.k), a=A[invSel.i], b=arr[i], st=a?ITEMS[a.id].stack:1;
   if(b && a && b.id===a.id && st>1){ const m=Math.min(a.qty,st-b.qty); b.qty+=m; a.qty-=m; if(!a.qty) A[invSel.i]=null; }
   else { A[invSel.i]=b; arr[i]=a; }

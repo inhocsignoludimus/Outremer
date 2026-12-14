@@ -155,7 +155,7 @@ let mobView=300, fAcc=0, fN=0, fLast=0;
 function adapt(now){ if(!MOBILE) return; if(fLast){ const dt=now-fLast; if(dt<250){ fAcc+=dt; fN++; } } fLast=now;
   if(fN>=90){ const avg=fAcc/fN; fAcc=0; fN=0; if(avg>42&&mobView>230){ mobView=Math.max(230,mobView-25); floorCache.size>FLOOR_MAX&&0; } } }
 function isoSize(){ const Wc=Math.round((parseFloat(canvas.style.width)||innerWidth)*dpr), Hc=Math.round((parseFloat(canvas.style.height)||innerHeight)*dpr);
-  isoZ=Math.max(1,Math.min(Wc,Hc)/(MOBILE?mobView:780)); if(!MOBILE) isoZ=Math.max(1,Math.round(isoZ)); if(RV()) isoZ*=RELEVO.zoomK(); const bw=Math.ceil(Wc/isoZ), bh=Math.ceil(Hc/isoZ);
+  const ZV=window.ISO_ZOOM||'normal', zk=ZV==='near'?1.3:ZV==='far'?0.85:1; isoZ=Math.max(1,Math.min(Wc,Hc)/(MOBILE?mobView/zk:620/zk)); if(!MOBILE) isoZ=Math.max(1,Math.round(isoZ*4)/4); if(RV()) isoZ*=RELEVO.zoomK(); const bw=Math.ceil(Wc/isoZ), bh=Math.ceil(Hc/isoZ);
   // no celular a tela do jogo fica do tamanho do buffer e o navegador amplia (bem mais leve que redesenhar em 2400 px)
   const cw=MOBILE?bw:Wc, chh=MOBILE?bh:Hc; if(canvas.width!==cw||canvas.height!==chh){ canvas.width=cw; canvas.height=chh; }
   if(buf.width!==bw||buf.height!==bh){ buf.width=bw; buf.height=bh; if(typeof lcv!=='undefined'){ lcv.width=bw; lcv.height=bh; } } return [bw,bh]; }
@@ -344,7 +344,7 @@ function isoRenderFrame(now){
     for(const [L,sx,sy] of layersDrawn) for(const r of L.items){ if(r.d<=e.d||redo.has(r)) continue; if(r.piece&&epx>=(r.ev-.5)*EP) continue; const rx=sx-LPX+r.x, ry=sy-LPT+r.y;
       if(X+16<rx||X-16>rx+r.w||Y-52>ry+r.h||Y+4<ry) continue; redo.add(r);
       if(r.piece){ if(e.k==='p') hid=true; try{ RELEVO.drawPiece(g,r.piece,(U,V)=>W2S(U*T,V*T)); }catch(err){} continue; }
-      if(e.k==='p'&&!r.low){ hid=true; g.globalAlpha=r.tree?.3:.38; } g.drawImage(r.cv,rx,ry); g.globalAlpha=1; } }
+      if(e.k==='p'&&!r.low){ hid=true; g.globalAlpha=r.tree?.3:.38; } else if(r.tree&&(e.k==='r'||e.k==='a')&&Math.hypot(e.e.x-player.x,e.e.y-player.y)<9*T) g.globalAlpha=.35; g.drawImage(r.cv,rx,ry); g.globalAlpha=1; } }
   try{ roofPass(g,now,{U0,U1,V0,V1,bw,bh,ents,dyn,layersDrawn,drawEnt}); }catch(err){}
   // herói atrás de árvore/parede: silhueta translúcida por cima (como no Diablo)
   if(hid){ const [X,Y]=W2S(player.x,player.y); const Q2=DW&&DW.lastPose(player); g.save(); g.globalAlpha=.55; g.translate(Math.round(X+(Q2?Q2.dx:0)),Math.round(Y-EPX(player)+(Q2?Q2.dy-Q2.hop:0))); if(Q2){ if(Q2.rot) g.rotate(Q2.rot); g.scale(Q2.sx,Q2.sy); } g.scale(SCL,SCL); const of=player.face, st=faceMem.get(player); if(st&&st.f) player.face=st.f; try{ drawPlayer(g,0,0); }catch(e){} player.face=of; g.restore(); }

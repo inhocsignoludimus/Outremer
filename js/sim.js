@@ -183,7 +183,7 @@ drawNPC = function(g,n,sx,sy){
   if(!n.sim) return _drawNPCs(g,n,sx,sy);
   let a; if(n.wind>0) a=n.aimAng-1.3; else if(n.swingT>0) a=n.aimAng-1.3+2.6*(1-n.swingT/.2); else a=FACE_ANG[n.face]+0.9;
   drawHuman(g,sx,sy,{face:n.face,phase:n.phase,moving:n.moving,look:n.look,flash:n.hurtT>0,weapon:n.weapon,wAng:a,gi:n.look.gi});
-  const s=n.sim, label=s.name+(s.guild?` [${s.guild.tag}]`:'');
+  const s=n.sim, label=s.name;
   if(n.hp<n.max){ g.fillStyle='#000'; g.fillRect(sx-6,sy-28,12,2); g.fillStyle='#6ad06a'; g.fillRect(sx-5,sy-28,Math.max(0,Math.round(10*n.hp/n.max)),1); }
   HILABELS.push({wx:n.x, wy:n.y-30, name:label, col:Sim.color(s), say: n.say && performance.now()<n.say.until ? n.say.text : null});
 };

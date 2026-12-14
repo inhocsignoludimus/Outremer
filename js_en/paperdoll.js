@@ -138,15 +138,16 @@ renderInvPanel = function(){
     if(invSel.k==='inv'){
       btn(it.wear ? 'Wear' : it.weapon ? (player.weapon===sel.id?'Sheathe weapon':'Wield') : it.use ? 'Use' : '—', ()=>{ if(it.wear||it.weapon||it.use){ useSlot(invSel.i); invSel=null; renderInvPanel(); } });
       btn('Drop', ()=>{ dropSlot(invSel.i); invSel=null; renderInvPanel(); });
+      if(it.wear||it.weapon){ const h=document.createElement('div'); h.className='desc'; h.style.cssText='font-size:12px;opacity:.8;margin-top:4px;width:100%'; h.textContent='Tip: tap an item twice to wear or wield it.'; acts.appendChild(h); }
       if(openStore) btn('Store in chest →', ()=>moveAll('inv',invSel.i,'store'));
     } else btn('← Take', ()=>moveAll('store',invSel.i,'inv'));
-  } else info.innerHTML=`<div class="desc">Click an item to inspect it; click elsewhere in the bag to move it. To wear, click the piece and then the paperdoll slot (or “Wear”).</div>`;
+  } else info.innerHTML=`<div class="desc">Click an item to inspect it; click elsewhere in the bag to move it. <b>Tap twice</b> on a weapon or garment to wield or wear it.</div>`;
 };
 // mover: troca peças inteiras (não perde raridade); só empilha o que empilha
 clickSlot = function(k,i){
   const arr=slotArr(k);
   if(!invSel){ if(arr[i]) invSel={k,i}; renderInvPanel(); return; }
-  if(invSel.k===k && invSel.i===i){ invSel=null; renderInvPanel(); return; }
+  if(invSel.k===k && invSel.i===i){ const it=arr[i]&&ITEMS[arr[i].id]; if(k==='inv'&&it&&(it.wear||it.weapon)){ useSlot(i); invSel=null; renderInvPanel(); renderHotbar(); return; } invSel=null; renderInvPanel(); return; }
   const A=slotArr(invSel.k), a=A[invSel.i], b=arr[i], st=a?ITEMS[a.id].stack:1;
   if(b && a && b.id===a.id && st>1){ const m=Math.min(a.qty,st-b.qty); b.qty+=m; a.qty-=m; if(!a.qty) A[invSel.i]=null; }
   else { A[invSel.i]=b; arr[i]=a; }
