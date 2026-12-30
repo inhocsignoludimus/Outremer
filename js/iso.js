@@ -299,7 +299,7 @@ function isoRenderFrame(now){
   // vizinhos de fora da tela entram na fila depois (pré-carregamento)
   const pcu=Math.floor(pu), pcv=Math.floor(pv); for(let dv=-2;dv<=2;dv++) for(let du=-2;du<=2;du++) want.push([pcu+du,pcv+dv]);
   pumpFloor(want); if(RV()) try{ RELEVO.ground(g,W2S,now,bw,bh); }catch(e){} frameT0-=BUDGET*.6;
-  const DW=(window.DAWN&&DAWN.on)?DAWN:null; if(DW) try{ DW.begin(now,W2S,EPX,bw,bh); DW.ground(g); }catch(e){} // lote6: chão (runas, poeira, campos) // o resto do orçamento fica para as peças novas
+  const DW=(window.DAWN&&DAWN.on)?DAWN:null; if(DW) try{ DW.begin(now,W2S,EPX,bw,bh); DW.ground(g); }catch(e){} if(!window._gcv) window._gcv=document.createElement('canvas'); const GCV=window._gcv; if(GCV.width!==g.canvas.width||GCV.height!==g.canvas.height){ GCV.width=g.canvas.width; GCV.height=g.canvas.height; } { const gg=GCV.getContext('2d'); gg.setTransform(1,0,0,1,0,0); gg.clearRect(0,0,GCV.width,GCV.height); gg.drawImage(g.canvas,0,0); } // lote6: chão (runas, poeira, campos) // o resto do orçamento fica para as peças novas
   // ---- o que fica em pé ----
   // peças fixas (paredes, rochas, árvores, móveis 3D, cercas) são "assadas" numa camada por pedaço:
   // poucas imagens por quadro. Portas, objetos animados e personagens são desenhados à parte.
@@ -322,7 +322,15 @@ function isoRenderFrame(now){
   const list=dyn.concat(ents); list.sort((a,b)=>a.d-b.d);
   const [PX,PY]=W2S(player.x,player.y), pdep=dep(player.x/T,player.y/T);
   const FOES=raiders.filter(q=>q.hp>0&&Math.hypot(q.x-player.x,q.y-player.y)<10*T).map(q=>({u:q.x/T,v:q.y/T,d:dep(q.x/T,q.y/T)}));
+  if(!window._seeCv) window._seeCv=document.createElement('canvas'); const SC=window._seeCv; if(SC.width!==bw||SC.height!==bh){ SC.width=bw; SC.height=bh; } const SEE=SC.getContext('2d'); SEE.clearRect(0,0,bw,bh); let seeUsed=false;
   let hid=false;
+  const OCC=new Set(); { if(!window._tcv) window._tcv=document.createElement('canvas'); const TC=window._tcv, tg=TC.getContext('2d'); const gt=g.getTransform();
+    for(const e of ents){ if(!(e.k==='p'||((e.k==='r'||e.k==='a')&&Math.hypot(e.e.x-player.x,e.e.y-player.y)<10*T))) continue; const [X,Y0]=W2S(e.e.x,e.e.y), Y=Y0-EPX(e.e);
+      for(const [L,sx,sy] of layersDrawn) for(const r of L.items){ if(!r.tree||r.d<=e.d||OCC.has(r)) continue; const rx=sx-LPX+r.x, ry=sy-LPT+r.y;
+        if(X+18<rx||X-18>rx+r.w||Y-56>ry+r.h||Y+6<ry) continue; OCC.add(r);
+        TC.width=r.w; TC.height=r.h; tg.clearRect(0,0,r.w,r.h); tg.drawImage(r.cv,0,0); tg.globalCompositeOperation='source-in';
+        const px=rx*gt.a+gt.e, py=ry*gt.d+gt.f; tg.drawImage(GCV,px,py,r.w*gt.a,r.h*gt.d,0,0,r.w,r.h); tg.globalCompositeOperation='source-over';
+        g.drawImage(TC,rx,ry); SEE.drawImage(r.cv,rx,ry); seeUsed=true; } } }
   const drawEnt=it=>{ const e=it.e, [X,Y0]=W2S(e.x,e.y), Y=Y0-EPX(e);
       const of=e.face; e.face=screenFace(e,it.k); let Q=null; if(DW) try{ Q=DW.pose(e,it.k); }catch(err){ Q=null; } // lote6: pose procedural
       const qs=Q?Q.sh:1, qx=Q?Q.dx:0, qy=Q?Q.dy:0; g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(X+3+qx,Y+1+qy,12*qs,5*qs,0,0,7); g.fill();
@@ -337,7 +345,7 @@ function isoRenderFrame(now){
     if(it.k==='sprite'&&it.o.type==='hearth'){ try{ isoHearth(g,it.o,now); }catch(e){} continue; }
     if(it.k==='sprite'){ const o=it.o, w=o.w||1, h=o.h||1, [X,Y1]=W2S((o.x+w/2)*T,(o.y+h)*T), Y=Y1-(it.ev||0)*EP; g.save(); g.translate(Math.round(X-w*8*SCL),Math.round(Y-h*16*SCL)); g.scale(SCL,SCL); try{ drawObj(g,o,0,0,now); }catch(e){} g.restore(); continue; }
     // peça fixa de um pedaço ainda não assado
-    const r=staticImg(it); if(!r) continue; let fade=it.d>pdep&&!r.low&&hits(r,PX,PY); if(it.tree&&!fade&&it.d>pdep&&it.o){ const du=it.o.x+.5-player.x/T, dv=it.o.y+.5-player.y/T; if(du>-1&&dv>-1&&du<4.5&&dv<4.5) fade=true; else for(const q of FOES){ if(it.d>q.d&&Math.abs(it.o.x+.5-q.u)<2.8&&Math.abs(it.o.y+.5-q.v)<2.8&&it.o.x+.5>q.u-1&&it.o.y+.5>q.v-1){ fade=true; break; } } } if(fade){ if(!it.tree) hid=true; g.globalAlpha=it.tree?.18:.38; } g.drawImage(r.cv,r.x,r.y); g.globalAlpha=1;
+    const r=staticImg(it); if(!r) continue; let fade=it.d>pdep&&!r.low&&hits(r,PX,PY); if(it.tree&&!fade&&it.d>pdep&&it.o){ const du=it.o.x+.5-player.x/T, dv=it.o.y+.5-player.y/T; if(du>-1&&dv>-1&&du<4.5&&dv<4.5) fade=true; else for(const q of FOES){ if(it.d>q.d&&Math.abs(it.o.x+.5-q.u)<2.8&&Math.abs(it.o.y+.5-q.v)<2.8&&it.o.x+.5>q.u-1&&it.o.y+.5>q.v-1){ fade=true; break; } } } if(fade&&it.tree){ SEE.drawImage(r.cv,r.x,r.y); seeUsed=true; continue; } if(fade){ hid=true; g.globalAlpha=.38; } g.drawImage(r.cv,r.x,r.y); g.globalAlpha=1;
   }
   // personagens atrás de peças assadas: redesenha só essas peças por cima (o herói deixa-as translúcidas)
   const redo=new Set();
@@ -345,7 +353,9 @@ function isoRenderFrame(now){
     for(const [L,sx,sy] of layersDrawn) for(const r of L.items){ if(r.d<=e.d||redo.has(r)) continue; if(r.piece&&epx>=(r.ev-.5)*EP) continue; const rx=sx-LPX+r.x, ry=sy-LPT+r.y;
       if(X+16<rx||X-16>rx+r.w||Y-52>ry+r.h||Y+4<ry) continue; redo.add(r);
       if(r.piece){ if(e.k==='p') hid=true; try{ RELEVO.drawPiece(g,r.piece,(U,V)=>W2S(U*T,V*T)); }catch(err){} continue; }
-      if(r.tree&&(e.k==='p'||((e.k==='r'||e.k==='a')&&Math.hypot(e.e.x-player.x,e.e.y-player.y)<10*T))) continue; if(e.k==='p'&&!r.low){ hid=true; g.globalAlpha=.38; } g.drawImage(r.cv,rx,ry); g.globalAlpha=1; } }
+      if(r.tree&&(e.k==='p'||((e.k==='r'||e.k==='a')&&Math.hypot(e.e.x-player.x,e.e.y-player.y)<10*T))){ if(!OCC.has(r)){ SEE.drawImage(r.cv,rx,ry); seeUsed=true; } continue; } if(e.k==='p'&&!r.low){ hid=true; g.globalAlpha=.38; } g.drawImage(r.cv,rx,ry); g.globalAlpha=1; } }
+  // o que fica na frente do herói e de quem luta com ele fica translúcido por inteiro (como no Grim Dawn), numa camada só
+  if(seeUsed){ g.save(); g.globalAlpha=.4; g.drawImage(SC,0,0); g.restore(); }
   try{ roofPass(g,now,{U0,U1,V0,V1,bw,bh,ents,dyn,layersDrawn,drawEnt}); }catch(err){}
   // herói atrás de árvore/parede: silhueta translúcida por cima (como no Diablo)
   if(hid){ const [X,Y]=W2S(player.x,player.y); const Q2=DW&&DW.lastPose(player); g.save(); g.globalAlpha=.55; g.translate(Math.round(X+(Q2?Q2.dx:0)),Math.round(Y-EPX(player)+(Q2?Q2.dy-Q2.hop:0))); if(Q2){ if(Q2.rot) g.rotate(Q2.rot); g.scale(Q2.sx,Q2.sy); } g.scale(SCL,SCL); const of=player.face, st=faceMem.get(player); if(st&&st.f) player.face=st.f; try{ drawPlayer(g,0,0); }catch(e){} player.face=of; g.restore(); }
