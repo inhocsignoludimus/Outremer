@@ -52,6 +52,7 @@ window.TUT=TUT;
 const st=document.createElement('style'); st.textContent=`
 #tut-box{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:60;width:min(520px,86vw);box-sizing:border-box;padding:8px 12px 9px;
  background:linear-gradient(#f3e6c4,#e2cfa0);border:3px solid #6a4a22;border-radius:4px;box-shadow:0 3px 14px #000a,inset 0 0 0 1px #fff6;color:#2a1a0a;font:15px/1.3 Georgia,serif;display:none;pointer-events:auto}
+#tut-box .mq{font:700 11px 'Cinzel',Georgia,serif;letter-spacing:.08em;color:#8a2a10;text-transform:uppercase;margin-bottom:1px}
 #tut-box .h{display:flex;align-items:center;gap:8px;font:700 14px 'Cinzel',Georgia,serif;color:#5a2a10;margin-bottom:3px}
 #tut-box .h .n{font:12px Georgia,serif;color:#7a5a3a;margin-left:auto}
 #tut-box .sk{margin-left:6px;font:12px Georgia,serif;padding:3px 8px;border:1px solid #6a4a22;border-radius:3px;background:#f8eed4;color:#4a2a10;cursor:pointer}
@@ -67,8 +68,8 @@ const box=document.createElement('div'); box.id='tut-box'; document.body.appendC
 function tap(el,fn){ el.addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); }); el.addEventListener('click',e=>{ e.stopPropagation(); setTimeout(fn,0); }); }
 function draw(){
   if(!TUT.ativo){ box.style.display='none'; return; }
-  const p=PASSOS[TUT.i], last=TUT.i===PASSOS.length-1;
-  box.innerHTML=`<div class="h">✠ ${p.t}<span class="n">${TX.step} ${TUT.i+1}/${PASSOS.length}</span>${last?'':`<button class="sk">${TX.skip}</button>`}</div><div>${p.x[TOUCH?1:0]}</div><div class="bar"><i style="width:${(TUT.i/(PASSOS.length-1))*100}%"></i></div>`;
+  const p=PASSOS[TUT.i], last=TUT.i===PASSOS.length-1; TUT.id=p.id;
+  box.innerHTML=`<div class="mq">✠ Quest: The Summons</div><div class="h">${p.t}<span class="n">${TX.step} ${TUT.i+1}/${PASSOS.length}</span>${last?'':`<button class="sk">Skip</button>`}</div><div>${p.x[TOUCH?1:0]}</div><div class="bar"><i style="width:${(TUT.i/(PASSOS.length-1))*100}%"></i></div>`;
   const b=box.querySelector('.sk'); if(b) tap(b,pular);
   box.style.display='block';
 }
@@ -88,7 +89,7 @@ const _upd=update; update=function(dt){ const r=_upd.apply(this,arguments);
     if(ok){ TUT.i++; if(TUT.i>=PASSOS.length){ TUT.ativo=false; } else { TUT.s={}; try{ PASSOS[TUT.i].prep&&PASSOS[TUT.i].prep(TUT.s); }catch(e){} } draw(); } } }
   return r; };
 // new characters only
-const _sg=startGame; startGame=function(){ const r=_sg.apply(this,arguments); TUT.ativo=false; draw(); if(player) setTimeout(()=>{ if(running&&player&&!document.getElementById('tut-offer')) oferecer(); },1200); return r; };
+const _sg=startGame; startGame=function(){ const r=_sg.apply(this,arguments); TUT.ativo=false; draw(); if(player) setTimeout(()=>{ if(running&&player&&!TUT.ativo) comecar(); },900); return r; };
 const _tm=toggleMap; toggleMap=function(f){ const r=_tm.apply(this,arguments); if(TUT.ativo&&mapOpen) TUT.s.m=true; return r; };
 const _die=die; die=function(){ const r=_die.apply(this,arguments); if(TUT.ativo){ TUT.ativo=false; draw(); } return r; };
 TUT.comecar=comecar; TUT.pular=pular;
