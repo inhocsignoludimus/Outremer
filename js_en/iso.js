@@ -325,12 +325,12 @@ function isoRenderFrame(now){
   if(!window._seeCv) window._seeCv=document.createElement('canvas'); const SC=window._seeCv; if(SC.width!==bw||SC.height!==bh){ SC.width=bw; SC.height=bh; } const SEE=SC.getContext('2d'); SEE.clearRect(0,0,bw,bh); let seeUsed=false;
   let hid=false;
   const OCC=new Set(); { if(!window._tcv) window._tcv=document.createElement('canvas'); const TC=window._tcv, tg=TC.getContext('2d'); const gt=g.getTransform();
-    for(const e of ents){ if(!(e.k==='p'||((e.k==='r'||e.k==='a')&&Math.hypot(e.e.x-player.x,e.e.y-player.y)<10*T))) continue; const [X,Y0]=W2S(e.e.x,e.e.y), Y=Y0-EPX(e.e);
+    for(const e of ents){ if(!(e.k==='p'||((e.k==='r'||e.k==='a')&&Math.hypot(e.e.x-player.x,e.e.y-player.y)<5*T))) continue; const [X,Y0]=W2S(e.e.x,e.e.y), Y=Y0-EPX(e.e);
       for(const [L,sx,sy] of layersDrawn) for(const r of L.items){ if(!r.tree||r.d<=e.d||OCC.has(r)) continue; const rx=sx-LPX+r.x, ry=sy-LPT+r.y;
         if(X+18<rx||X-18>rx+r.w||Y-56>ry+r.h||Y+6<ry) continue; OCC.add(r);
         TC.width=r.w; TC.height=r.h; tg.clearRect(0,0,r.w,r.h); tg.drawImage(r.cv,0,0); tg.globalCompositeOperation='source-in';
         const px=rx*gt.a+gt.e, py=ry*gt.d+gt.f; tg.drawImage(GCV,px,py,r.w*gt.a,r.h*gt.d,0,0,r.w,r.h); tg.globalCompositeOperation='source-over';
-        g.drawImage(TC,rx,ry); SEE.drawImage(r.cv,rx,ry); seeUsed=true; } } }
+        g.drawImage(TC,rx,ry); SEE.drawImage(r.cv,rx,ry); seeUsed=true; if(e.k==='p') hid=true; } } }
   const drawEnt=it=>{ const e=it.e, [X,Y0]=W2S(e.x,e.y), Y=Y0-EPX(e);
       const of=e.face; e.face=screenFace(e,it.k); let Q=null; if(DW) try{ Q=DW.pose(e,it.k); }catch(err){ Q=null; } // lote6: pose procedural
       const qs=Q?Q.sh:1, qx=Q?Q.dx:0, qy=Q?Q.dy:0; g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(X+3+qx,Y+1+qy,12*qs,5*qs,0,0,7); g.fill();
@@ -353,12 +353,12 @@ function isoRenderFrame(now){
     for(const [L,sx,sy] of layersDrawn) for(const r of L.items){ if(r.d<=e.d||redo.has(r)) continue; if(r.piece&&epx>=(r.ev-.5)*EP) continue; const rx=sx-LPX+r.x, ry=sy-LPT+r.y;
       if(X+16<rx||X-16>rx+r.w||Y-52>ry+r.h||Y+4<ry) continue; redo.add(r);
       if(r.piece){ if(e.k==='p') hid=true; try{ RELEVO.drawPiece(g,r.piece,(U,V)=>W2S(U*T,V*T)); }catch(err){} continue; }
-      if(r.tree&&(e.k==='p'||((e.k==='r'||e.k==='a')&&Math.hypot(e.e.x-player.x,e.e.y-player.y)<10*T))){ if(!OCC.has(r)){ SEE.drawImage(r.cv,rx,ry); seeUsed=true; } continue; } if(e.k==='p'&&!r.low){ hid=true; g.globalAlpha=.38; } g.drawImage(r.cv,rx,ry); g.globalAlpha=1; } }
+      if(r.tree&&(e.k==='p'||((e.k==='r'||e.k==='a')&&Math.hypot(e.e.x-player.x,e.e.y-player.y)<5*T))){ if(!OCC.has(r)){ SEE.drawImage(r.cv,rx,ry); seeUsed=true; } continue; } if(e.k==='p'&&!r.low){ hid=true; g.globalAlpha=.38; } g.drawImage(r.cv,rx,ry); g.globalAlpha=1; } }
   // o que fica na frente do herói e de quem luta com ele fica translúcido por inteiro (como no Grim Dawn), numa camada só
-  if(seeUsed){ g.save(); g.globalAlpha=.4; g.drawImage(SC,0,0); g.restore(); }
+  if(seeUsed){ g.save(); g.globalAlpha=.3; g.drawImage(SC,0,0); g.restore(); }
   try{ roofPass(g,now,{U0,U1,V0,V1,bw,bh,ents,dyn,layersDrawn,drawEnt}); }catch(err){}
   // herói atrás de árvore/parede: silhueta translúcida por cima (como no Diablo)
-  if(hid){ const [X,Y]=W2S(player.x,player.y); const Q2=DW&&DW.lastPose(player); g.save(); g.globalAlpha=.55; g.translate(Math.round(X+(Q2?Q2.dx:0)),Math.round(Y-EPX(player)+(Q2?Q2.dy-Q2.hop:0))); if(Q2){ if(Q2.rot) g.rotate(Q2.rot); g.scale(Q2.sx,Q2.sy); } g.scale(SCL,SCL); const of=player.face, st=faceMem.get(player); if(st&&st.f) player.face=st.f; try{ drawPlayer(g,0,0); }catch(e){} player.face=of; g.restore(); }
+  if(hid){ const [X,Y]=W2S(player.x,player.y); const Q2=DW&&DW.lastPose(player); g.save(); g.globalAlpha=seeUsed?.95:.55; g.translate(Math.round(X+(Q2?Q2.dx:0)),Math.round(Y-EPX(player)+(Q2?Q2.dy-Q2.hop:0))); if(Q2){ if(Q2.rot) g.rotate(Q2.rot); g.scale(Q2.sx,Q2.sy); } g.scale(SCL,SCL); const of=player.face, st=faceMem.get(player); if(st&&st.f) player.face=st.f; try{ drawPlayer(g,0,0); }catch(e){} player.face=of; g.restore(); }
   // efeitos no chão/ar com a mesma projeção (partículas, rastros, magias, fantasma da construção)
   if(RV()) try{ RELEVO.air(g,W2S,now,bw,bh); }catch(e){}
   g.save(); g.setTransform(TW/(2*T),TH/(2*T),-TW/(2*T),TH/(2*T),isoOX,isoOY-pev);
