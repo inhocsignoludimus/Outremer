@@ -86,7 +86,7 @@ function draw(now){ if(!cv) return; const g=cv.getContext('2d'), W=cv.width, H=c
   if(e&&M){ const k=JSON.stringify(chosenLook); if(k!==lastK){ lastK=k; face=0; t0=now; } if(now-t0>HOLD[face]){ face=(face+1)%4; t0=now; } const f=FACES[face], row=f==='up'?1:f==='down'?0:2, flip=f==='right', fr=0, S=3.1, bob=Math.round(Math.sin(now/480)*1.2);
     g.fillStyle='rgba(0,0,0,.42)'; g.beginPath(); g.ellipse(151,347,34,9,0,0,7); g.fill();
     const api=LOTE2.camadas.api, R=(typeof RACES!=='undefined'&&RACES[chosenLook.race])||{sx:1,sy:1};
-    g.save(); g.translate(151,346+bob); if(api&&api.blitC){ g.scale(S*2,S*2); api.blitC(g,e,0,0,f,fr,{sx:R.sx,sy:R.sy,dwarf:chosenLook.race==='anao'}); } else { g.scale(S*(flip?-1:1),S); g.drawImage(e.cv,fr*M.cw,row*M.ch,M.cw,M.ch,-M.ax,-M.ay,M.cw,M.ch); } g.restore(); }
+    g.save(); g.translate(151,346+bob); if(api&&api.blitC){ g.scale(S*2,S*2); api.blitC(g,e,0,0,f,fr,{sx:R.sx,sy:R.sy,race:chosenLook.race}); } else { g.scale(S*(flip?-1:1),S); g.drawImage(e.cv,fr*M.cw,row*M.ch,M.cw,M.ch,-M.ax,-M.ay,M.cw,M.ch); } g.restore(); }
   else if(typeof chosenLook!=='undefined'&&chosenLook&&typeof drawPlayerLook==='function'){ /* sem camadas pintadas: fica só o arco */ }
   try{ const n=document.getElementById('char-name'); if(nameEl&&n) nameEl.textContent=n.value||''; const rd=document.querySelector('#cc-race .seg.on'); const sx=document.querySelector('#sex-m.on,#sex-f.on');
     if(subEl) subEl.textContent=[rd&&rd.textContent,sx&&sx.textContent].filter(Boolean).join(' · '); }catch(err){} }

@@ -255,16 +255,26 @@ function compose(d){
   for(const L_ of [back.a,body,front.a]) for(let i=0;i<fin.length;i+=4) if(L_[i+3]){ fin[i]=L_[i]; fin[i+1]=L_[i+1]; fin[i+2]=L_[i+2]; fin[i+3]=255; }
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.getContext('2d').putImageData(new ImageData(fin,W,H),0,0);
   e={cv,k,d,F:FR}; CM.cache.set(k,e); if(CM.cache.size>180) CM.cache.delete(CM.cache.keys().next().value); return e; }
-const DWARF={leg:.58,torso:.84,head:.95,w:1.18,hand:4};   // proporções do anão (pequeno e entroncado)
+const RACEBODY={ anao:{leg:.58,torso:.84,head:.95,w:1.18,hand:4},          // pequeno e entroncado
+  elfo:{leg:1.12,torso:1.02,head:.93,w:.88,hand:-1,ears:true} };              // alto, esguio, orelhas pontudas
+const DWARF=RACEBODY.anao;
+function shadeHex(h,k){ const n=parseInt((h||'#888').slice(1),16); let r=n>>16,g_=n>>8&255,b=n&255; const f=v=>Math.max(0,Math.min(255,Math.round(v*(1+k))));
+  return '#'+((1<<24)|(f(r)<<16)|(f(g_)<<8)|f(b)).toString(16).slice(1); }
 function blitC(g,e,x,y,face,fr,o){
   const M=CM.meta.corpo, im=(o&&o.flash)?(e.white||(e.white=whiteOf(e.cv))):e.cv, row=ROW[face]!=null?ROW[face]:0, flip=face==='right', sx=(o&&o.sx)||1, sy=(o&&o.sy)||1;
-  if(o&&o.dwarf&&o.clipY==null){ // anão: pernas curtas, tronco largo e baixo, cabeça quase do tamanho humano
-    const F=e.F&&e.F[row*3+(fr||0)], hip=F&&F.quadril!=null?F.quadril:-20, nk=F&&F.cab?F.cab[3]:-44, sx0=(fr||0)*M.cw, sy0=row*M.ch;
-    const yHip=M.ay+hip, yNk=M.ay+nk, dHip=hip*DWARF.leg, dNk=dHip-(yHip-yNk)*DWARF.torso;
-    g.save(); g.translate(x,y); g.scale(.5*DWARF.w*(flip?-1:1),.5);
-    g.drawImage(im,sx0,sy0+yHip,M.cw,M.ch-yHip,-M.ax,dHip,M.cw,(M.ch-yHip)*DWARF.leg);
-    g.drawImage(im,sx0,sy0+yNk,M.cw,yHip-yNk+1,-M.ax,dNk,M.cw,(yHip-yNk+1)*DWARF.torso);
-    g.drawImage(im,sx0,sy0,M.cw,yNk+1,-M.ax,dNk-yNk*DWARF.head,M.cw,(yNk+1)*DWARF.head); g.restore(); return; }
+  const RB=o&&o.clipY==null&&RACEBODY[o.race];
+  if(RB){ // corpo por raça: pernas, tronco e cabeça em escalas próprias (anão entroncado, elfo esguio)
+    const F=e.F&&e.F[row*3+(fr||0)], hip=F&&F.quadril!=null?F.quadril:-20, cab=F&&F.cab||[-4,-52,3,-44], nk=cab[3], sx0=(fr||0)*M.cw, sy0=row*M.ch;
+    const yHip=M.ay+hip, yNk=M.ay+nk, dHip=hip*RB.leg, dNk=dHip-(yHip-yNk)*RB.torso, hd=s_=>dNk-(yNk-(M.ay+s_))*RB.head;
+    g.save(); g.translate(x,y); g.scale(.5*RB.w*(flip?-1:1),.5);
+    g.drawImage(im,sx0,sy0+yHip,M.cw,M.ch-yHip,-M.ax,dHip,M.cw,(M.ch-yHip)*RB.leg);
+    g.drawImage(im,sx0,sy0+yNk,M.cw,yHip-yNk+1,-M.ax,dNk,M.cw,(yHip-yNk+1)*RB.torso);
+    g.drawImage(im,sx0,sy0,M.cw,yNk+1,-M.ax,dNk-yNk*RB.head,M.cw,(yNk+1)*RB.head);
+    if(RB.ears&&e.d&&!(o&&o.flash)){ const d=e.d, kd=d.head&&d.head.kind, cov=kd&&typeof COVERED!=='undefined'&&COVERED.has(kd);
+      if(!cov){ const sk=d.skin||'#d8a878', dk=shadeHex(sk,-.22), yE=hd(cab[1]+4), E=(ex,dir)=>{ // orelha pontuda: base junto à cabeça e ponta curta para cima e para fora
+          g.fillStyle=dk; g.fillRect(ex,yE+1,2*dir,4); g.fillStyle=sk; g.fillRect(ex,yE,2*dir,4); g.fillRect(ex+2*dir,yE-2,2*dir,3); };
+        if(face==="down"||face==="up"){ E(cab[0]+1,-1); E(cab[2],1); } else E(cab[2]-1,1); } }
+    g.restore(); return; }
   g.save(); g.translate(x,y); g.scale(.5*sx*(flip?-1:1),.5*sy);
   if(o&&o.clipY!=null){ g.beginPath(); g.rect(-M.ax,-M.ay,M.cw,M.ay+o.clipY); g.clip(); }
   g.drawImage(im,(fr||0)*M.cw,row*M.ch,M.cw,M.ch,-M.ax+((o&&o.dx)||0)*(flip?-1:1),-M.ay+((o&&o.dy)||0),M.cw,M.ch); g.restore(); }
@@ -375,10 +385,10 @@ drawHuman=function(g,x,y,h){
   if(c.lay && CM.ready){ try{
     if(c.mounted) done=drawMounted(g,x,y,h,c);
     if(!done){ if(c.gi&&!h.gi) h={...h,gi:c.gi}; const d=dressOf(h), e=compose(d), F=e.F[(ROW[f]??0)*3+fr], R_=(typeof RACES!=='undefined'&&RACES[d.race])||null;
-      const torch=h.lantern&&!d.shield, dw=d.race==='anao', yh=dw?y+DWARF.hand:y;
+      const torch=h.lantern&&!d.shield, RB=RACEBODY[d.race], yh=RB?y+RB.hand:y;
       if(behind) drawWeap(g,x,yh,h.weapon,h.wAng,f);
       drawShieldL(g,x,yh,d,f,F,'behind'); if(torch&&(f==='up'||f==='right')) drawTorch(g,x,yh,f);
-      blitC(g,e,x,y,f,fr,{flash:h.flash,sx:R_?R_.sx:1,sy:R_?R_.sy:1,dwarf:dw});
+      blitC(g,e,x,y,f,fr,{flash:h.flash,sx:R_?R_.sx:1,sy:R_?R_.sy:1,race:d.race});
       drawShieldL(g,x,yh,d,f,F,'front'); if(torch&&(f==='down'||f==='left')) drawTorch(g,x,yh,f);
       if(!behind) drawWeap(g,x,yh,h.weapon,h.wAng,f); done=true; }
   }catch(err){ if(!L2._errOnce){ L2._errOnce=1; console.error('[lote2 camadas]',err); } done=false; } }
