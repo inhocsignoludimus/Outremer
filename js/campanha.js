@@ -181,7 +181,7 @@ const _int=interact; interact=function(){
 let acc=0, avisoAltar=0;
 const _upd=update; update=function(dt){ const r=_upd.apply(this,arguments);
   if(running&&player&&C){ acc+=dt; if(acc>=.3){ acc=0;
-    if(C.i<0&&!ofertaFeita&&!(window.TUT&&TUT.ativo)&&!actOpen&&Date.now()-adiada>180000) oferecer();
+    if(C.i<0&&!ofertaFeita&&!(window.WM&&!WM.solo())&&!(window.TUT&&TUT.ativo)&&!actOpen&&Date.now()-adiada>180000) oferecer();
     if(C.i===2){ const d=Math.hypot(player.x-(C.cx+.5)*T,player.y-(C.cy+.5)*T); if(d<13*T) spawnAcampamento(); else if(d>40*T&&vivos){ vivos=false; for(let k=raiders.length-1;k>=0;k--) if(raiders[k].cap1) raiders.splice(k,1); } }
     if(pertoAltar()&&Date.now()-avisoAltar>6000){ avisoAltar=Date.now(); toast(L.altar); } } }
   return r; };

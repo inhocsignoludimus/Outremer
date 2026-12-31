@@ -1,15 +1,15 @@
 // =====================================================================
 // MODO DO MUNDO — escolhido ao criar o personagem e gravado no save:
-//   'mmo'  = Aelória Viva: jogadores simulados como sempre;
-//   'solo' = Peregrino: sem jogadores simulados (as cidades seguem com os NPCs).
+//   'mmo'  = Multiplayer (MMORPG): jogadores simulados, mundo aberto sem história fixa;
+//   'solo' = Campanha: a história capítulo por capítulo, sem jogadores simulados.
 // E nas Opções: quantos jogadores simulados aparecem (poucos/normal/muitos).
 // Personagens antigos continuam em 'mmo'.
 // =====================================================================
 (function(){
-const TX={ world:'Mundo', mmo:'Aelória Viva', mmoD:'MMO simulado: outros aventureiros conversam, caçam, formam guildas e disputam.',
-  solo:'Peregrino', soloD:'Um jogador só: sem outros aventureiros; as cidades seguem vivas com guardas, mercadores e aldeões.',
-  dens:'Jogadores simulados', few:'Poucos', normal:'Normal', many:'Muitos', soloOpt:'(personagem no modo Peregrino)' };
-const WM={ pick:'mmo' }; window.WM=WM;
+const TX={ world:'Modo de jogo', mmo:'Multiplayer (MMORPG)', mmoD:'Mundo aberto no estilo MMORPG, sem história fixa: outros aventureiros conversam, caçam, formam guildas e disputam. Eles são simulados, e o jogo roda offline.',
+  solo:'Campanha', soloD:'A história de Aurélia, capítulo por capítulo, com missões, escolhas e desfechos. Sem outros aventureiros; as cidades seguem vivas com guardas, mercadores e aldeões.',
+  dens:'Jogadores simulados', few:'Poucos', normal:'Normal', many:'Muitos', soloOpt:'(personagem no modo Campanha)' };
+const WM={ pick:'solo' }; window.WM=WM;
 const mode=()=>(player&&player.worldMode)||'mmo';
 WM.solo=()=>mode()==='solo';
 const DENS={ few:{city:3,field:1,chat:.45}, normal:{city:8,field:3,chat:1}, many:{city:14,field:5,chat:1.4} };
@@ -26,7 +26,7 @@ document.head.appendChild(st);
 // ---- criação de personagem ----
 function addPicker(){ const col=document.querySelector('#screen-create .cc-grid > div:last-child'); if(!col||document.getElementById('wm-box')) return;
   const d=document.createElement('div'); d.id='wm-box';
-  d.innerHTML=`<label>${TX.world}</label><div class="wm-row"><button class="seg" id="wm-mmo" type="button">${TX.mmo}</button><button class="seg" id="wm-solo" type="button">${TX.solo}</button></div><div class="cc-note wm-note" id="wm-note"></div>`;
+  d.innerHTML=`<label>${TX.world}</label><div class="wm-row"><button class="seg" id="wm-solo" type="button">${TX.solo}</button><button class="seg" id="wm-mmo" type="button">${TX.mmo}</button></div><div class="cc-note wm-note" id="wm-note"></div>`;
   col.insertBefore(d,col.firstChild);
   const sync=()=>{ document.getElementById('wm-mmo').classList.toggle('on',WM.pick==='mmo'); document.getElementById('wm-solo').classList.toggle('on',WM.pick==='solo');
     document.getElementById('wm-note').textContent=WM.pick==='solo'?TX.soloD:TX.mmoD; };

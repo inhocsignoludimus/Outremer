@@ -1,15 +1,15 @@
 // =====================================================================
 // MODO DO MUNDO — escolhido ao criar o personagem e gravado no save:
-//   'mmo'  = Aelória Viva: jogadores simulados como sempre;
-//   'solo' = Peregrino: sem jogadores simulados (as cidades seguem com os NPCs).
+//   'mmo'  = Multiplayer (MMORPG): jogadores simulados, mundo aberto sem história fixa;
+//   'solo' = Campanha: a história capítulo por capítulo, sem jogadores simulados.
 // E nas Opções: quantos jogadores simulados aparecem (poucos/normal/muitos).
 // Personagens antigos continuam em 'mmo'.
 // =====================================================================
 (function(){
-const TX={ world:'World', mmo:'Living Aeloria', mmoD:'Simulated MMO: other adventurers chat, hunt, form guilds and feud.',
-  solo:'Pilgrim', soloD:'Single player: no other adventurers; towns stay alive with guards, merchants and villagers.',
-  dens:'Simulated players', few:'Few', normal:'Normal', many:'Many', soloOpt:'(character in Pilgrim mode)' };
-const WM={ pick:'mmo' }; window.WM=WM;
+const TX={ world:'Game mode', mmo:'Multiplayer (MMORPG)', mmoD:'Open world in MMORPG style, no fixed story: other adventurers chat, hunt, form guilds and feud. They are simulated, and the game runs offline.',
+  solo:'Campaign', soloD:'The story of Aurelia, chapter by chapter, with quests, choices and outcomes. No other adventurers; the cities stay alive with guards, merchants and villagers.',
+  dens:'Simulated players', few:'Few', normal:'Normal', many:'Many', soloOpt:'(character in Campaign mode)' };
+const WM={ pick:'solo' }; window.WM=WM;
 const mode=()=>(player&&player.worldMode)||'mmo';
 WM.solo=()=>mode()==='solo';
 const DENS={ few:{city:3,field:1,chat:.45}, normal:{city:8,field:3,chat:1}, many:{city:14,field:5,chat:1.4} };
@@ -26,7 +26,7 @@ document.head.appendChild(st);
 // ---- criação de personagem ----
 function addPicker(){ const col=document.querySelector('#screen-create .cc-grid > div:last-child'); if(!col||document.getElementById('wm-box')) return;
   const d=document.createElement('div'); d.id='wm-box';
-  d.innerHTML=`<label>${TX.world}</label><div class="wm-row"><button class="seg" id="wm-mmo" type="button">${TX.mmo}</button><button class="seg" id="wm-solo" type="button">${TX.solo}</button></div><div class="cc-note wm-note" id="wm-note"></div>`;
+  d.innerHTML=`<label>${TX.world}</label><div class="wm-row"><button class="seg" id="wm-solo" type="button">${TX.solo}</button><button class="seg" id="wm-mmo" type="button">${TX.mmo}</button></div><div class="cc-note wm-note" id="wm-note"></div>`;
   col.insertBefore(d,col.firstChild);
   const sync=()=>{ document.getElementById('wm-mmo').classList.toggle('on',WM.pick==='mmo'); document.getElementById('wm-solo').classList.toggle('on',WM.pick==='solo');
     document.getElementById('wm-note').textContent=WM.pick==='solo'?TX.soloD:TX.mmoD; };
