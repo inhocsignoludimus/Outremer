@@ -137,7 +137,7 @@ function fala(quem,linhas,opcoes){ openActions(quem,[...linhas.map(t=>[t,null]),
 let ofertaFeita=false;
 function oferecer(){ if(ofertaFeita||!C||C.i>=0||document.getElementById('camp-card')) return; ofertaFeita=true;
   cartao(L.cap,L.nome,L.intro,[[L.start,()=>{ if(!C.cx){ const [x,y]=achaAcampamento(); C.cx=x; C.cy=y; } avanca(0); }],[L.later,()=>{ ofertaFeita=false; adiada=Date.now(); }]]); }
-let adiada=0;
+let adiada=0, t0=0;   // t0: início da partida (o tutorial só começa ~1 s depois)
 // ---------- conversas ----------
 const _talk=talkTo; talkTo=function(n){
   if(C&&C.i>=0&&C.i<=5){
@@ -181,7 +181,7 @@ const _int=interact; interact=function(){
 let acc=0, avisoAltar=0;
 const _upd=update; update=function(dt){ const r=_upd.apply(this,arguments);
   if(running&&player&&C){ acc+=dt; if(acc>=.3){ acc=0;
-    if(C.i<0&&!ofertaFeita&&!(window.WM&&!WM.solo())&&!(window.TUT&&TUT.ativo)&&!actOpen&&Date.now()-adiada>180000) oferecer();
+    if(C.i<0&&!ofertaFeita&&Date.now()-t0>6000&&!(window.WM&&!WM.solo())&&!(typeof TUT!=='undefined'&&TUT.ativo)&&!actOpen&&Date.now()-adiada>180000) oferecer();
     if(C.i===2){ const d=Math.hypot(player.x-(C.cx+.5)*T,player.y-(C.cy+.5)*T); if(d<13*T) spawnAcampamento(); else if(d>40*T&&vivos){ vivos=false; for(let k=raiders.length-1;k>=0;k--) if(raiders[k].cap1) raiders.splice(k,1); } }
     if(pertoAltar()&&Date.now()-avisoAltar>6000){ avisoAltar=Date.now(); toast(L.altar); } } }
   return r; };
@@ -210,8 +210,8 @@ const _rm=renderMap; renderMap=function(now){ const r=_rm.apply(this,arguments);
   g.restore(); }catch(e){} return r; };
 // ---------- save ----------
 const _ser=serialize; serialize=function(){ const s=_ser.apply(this,arguments); if(s&&C) s.camp1={i:C.i,esc:C.esc,pista:C.pista,cx:C.cx,cy:C.cy,feitos:C.feitos.slice(0,12)}; return s; };
-const _app=applySave; applySave=function(s){ const r=_app.apply(this,arguments); C=Object.assign(novo(),(s&&s.camp1)||{}); ofertaFeita=false; vivos=false; rendeu=false; draw(); return r; };
-const _sg=startGame; startGame=function(){ const r=_sg.apply(this,arguments); C=novo(); ofertaFeita=false; vivos=false; rendeu=false; draw(); return r; };
+const _app=applySave; applySave=function(s){ const r=_app.apply(this,arguments); C=Object.assign(novo(),(s&&s.camp1)||{}); ofertaFeita=false; t0=Date.now(); vivos=false; rendeu=false; draw(); return r; };
+const _sg=startGame; startGame=function(){ const r=_sg.apply(this,arguments); C=novo(); ofertaFeita=false; t0=Date.now(); vivos=false; rendeu=false; draw(); return r; };
 window.addEventListener('resize',draw);
 setInterval(()=>{ if(C&&running) draw(); else box.style.display='none'; },1500);
 })();
