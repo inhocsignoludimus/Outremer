@@ -42,12 +42,15 @@ function restAng(k,ang,face){ const fa=FACE_ANG[face]; if(fa==null) return ang;
   const out=face==='down'?-1:face==='up'?1:face==='left'?-1:1;
   if(k==='arco') return out*0.15;                       // arco em pé na mão
   if(UPRIGHT.has(k)) return -Math.PI/2+out*0.18;        // haste em pé, levemente para fora
-  return Math.PI/2+out*0.35; }                          // lâmina para baixo, rente à perna
+  if(k==='tocha') return -Math.PI/2+out*0.25;
+  return -Math.PI/2+out*0.32; }                         // empunhada: lâmina para cima, inclinada para a frente (guarda)
+const WMUL={arco:1.6,lanca:1.15,alabarda:1.1,cajado:1.15,picareta:1.4,pa:1.3,vara:1.1,tocha:1.5,alaude:1.3};   // armas no tamanho certo da mão
+
 function drawWeap(g,x,y,id,ang,face,bx){
   const k=weaponKey(id); if(k===null) return; if(k!==undefined) ang=restAng(k,ang,face);
   const hx=face==='down'?-9:face==='up'?9:face==='left'?-5:5, hy=-23;
   if(k===undefined){ try{ drawWeapon(g,x+hx/2,y+(hy+18)/2,id,ang); }catch(e){} return; }
-  const W=L2.weap[k]; if(!W) return; const s=WSCALE[id]||1, bow=k==='arco';
+  const W=L2.weap[k]; if(!W) return; const s=(WSCALE[id]||1)*(WMUL[k]||1.55), bow=k==='arco';
   if(k==='alaude'){ // alaúde: no peito, não gira
     if(face==='up') return; const lx=face==='down'?-1:face==='left'?-3:3, la=face==='down'?-0.75:face==='left'?-0.6:0.6;
     g.save(); g.translate(x,y); g.scale(.5,.5); g.translate(lx+(bx||0),-26); g.rotate(la); g.drawImage(W.im,-W.px,-W.py); g.restore(); return; }

@@ -325,7 +325,7 @@ renderTrade=function(){
     const b=document.createElement('button'); b.textContent='Comprar'; b.disabled=countItem('cash')<pr;
     b.onclick=()=>{ if(countItem('cash')<pr) return; if(addItem(s.id,1)){ toast('Mochila cheia.'); return; } takeItem('cash',pr); s.qty--; gainSkill('comercio',.4); renderTrade(); }; row.appendChild(b); L.appendChild(row); }
   const seen=new Set();
-  for(const s of inv){ if(!s||s.id==='cash'||seen.has(s.id)) continue; seen.add(s.id); const pr=Math.max(1,Math.floor(priceOf(s.id)*(ITEMS[s.id].value?.8:.4)/m));
+  for(const s of inv){ if(!s||s.id==='cash'||seen.has(s.id)) continue; seen.add(s.id); const pr=Math.max(1,Math.min(window.sellCap?sellCap(s.id):1e9,Math.floor(priceOf(s.id)*(ITEMS[s.id].value?.8:.4)/m)));
     const row=document.createElement('div'); row.className='trow'; row.innerHTML=`<img src="${ICONS[s.id]}" alt=""><span>${ITEMS[s.id].name} <small>×${countItem(s.id)}</small></span><b>${pr}</b>`;
     const b=document.createElement('button'); b.textContent='Vender';
     b.onclick=()=>{ takeItem(s.id,1); if(player.weapon===s.id&&!hasItem(s.id)) player.weapon='fists'; addItem('cash',pr); gainSkill('comercio',.3); const st=n.stock.find(x=>x.id===s.id); if(st) st.qty++; else n.stock.push({id:s.id,qty:1}); renderTrade(); }; row.appendChild(b); R.appendChild(row); }
