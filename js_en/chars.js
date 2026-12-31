@@ -49,9 +49,9 @@ const RACES = {
               skins:['#f2cfb0','#e0b48e','#c8956a','#a8754c','#86583a','#5e3c26','#432a1a'], hairs:['#17110e','#2e1e14','#4a2e1a','#6a4424','#a8803a','#d8b860','#8a3a1e','#8a8680'] },
   elfo:     { name:'Elf',      sx:.9,  sy:1.08, desc:'Slender and tall. +5 Magic and Archery, more mana.',
               skins:['#f6e4d0','#ecd4bc','#d8c0a4','#c8b49a','#b8a8c8','#9a8aa8'], hairs:['#f0ece0','#d8d8e0','#e8d090','#d8b860','#a85a2a','#2e2e3a','#4a3a5a','#5a6a4a'] },
-  anao:     { name:'Dwarf',      sx:1.2, sy:.8,   desc:'Short and broad. +15% life, +5 Blacksmithing and Mining.',
+  anao:     { name:'Dwarf',      sx:1.15, sy:.72,   desc:'Short and broad. +15% life, +5 Blacksmithing and Mining.',
               skins:['#f0c8a8','#d8a888','#c08a68','#9a6a4a','#7a5038'], hairs:['#17110e','#4a2e1a','#8a3a1e','#c86a2a','#a8803a','#8a8680','#d8d8d0'] },
-  pequenino:{ name:'Halfling', sx:.92, sy:.76,  desc:'Small and quick. +10% speed, +5 Stealth and Hiding.',
+  pequenino:{ name:'Halfling', sx:.9, sy:.66,  desc:'Small and quick. +10% speed, +5 Stealth and Hiding.',
               skins:['#f2cfb0','#e8bc98','#d0a07a','#b08058','#8a6040'], hairs:['#2e1e14','#4a2e1a','#6a4424','#a8803a','#d8b860','#8a3a1e'] },
 };
 const RACE_BONUS = { elfo:{magia:5,arcos:5}, anao:{ferraria:5,mineracao:5}, pequenino:{furtividade:5,ocultacao:5} };
@@ -163,7 +163,7 @@ function swatches(id, cols, cur, set){
   const el=document.getElementById(id); el.innerHTML='';
   for(const c of cols){ const b=document.createElement('b'); b.style.background=c; if(c===cur) b.className='on'; b.onclick=()=>{ set(c); refreshCreate(); }; el.appendChild(b); }
 }
-function setRace(id){ cRace=id; const R=RACES[id];
+function setRace(id){ cRace=id; const R=RACES[id]; if(id==='anao'&&chosenSex==='m'&&cBeard<2) cBeard=3;
   if(!R.skins.includes(chosenLook.skin)) chosenLook.skin=rpick(R.skins);
   if(!R.hairs.includes(chosenLook.hair)) chosenLook.hair=rpick(R.hairs);
   if(id==='anao' && chosenSex==='m') cBeard=3;
