@@ -5,7 +5,7 @@ const VERSAO='2.4-dawn-12'; window.OUTREMER_VERSAO=VERSAO;
 const SRC=(document.currentScript||{}).src||''; const isEN=()=>/js_en\//.test(SRC)||(()=>{ try{ return localStorage.getItem('outremer_lang')==='en'; }catch(e){ return false; } })();
 
 // ---------- 1. salvamento automático (a cada 2 min e ao sair da aba) ----------
-function podeSalvar(){ return typeof running!=='undefined'&&running&&typeof player!=='undefined'&&player&&player.hp>0
+function podeSalvar(){ return typeof running!=='undefined'&&running&&typeof player!=='undefined'&&player&&!player.dead
   &&!(typeof actOpen!=='undefined'&&actOpen)&&!(typeof tradeWith!=='undefined'&&tradeWith)&&!document.getElementById('tut-offer'); }
 let ult=Date.now();
 function auto(){ if(!podeSalvar()) return; ult=Date.now(); try{ saveGame(true); }catch(e){} }
